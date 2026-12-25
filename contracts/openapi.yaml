@@ -1,0 +1,268 @@
+openapi: 3.1.0
+info:
+  title: HireGuard AI - Agent Harness API
+  version: 0.1.0
+  description: >
+    API contract for the HireGuard AI agent-harness service.
+    Provides health checks, CV screening against a job description with PII masking
+    and prompt-injection guardrails, and hybrid candidate search.
+
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local development server
+
+paths:
+  /health:
+    get:
+      summary: Health Check
+      description: Returns service status, version, git SHA, and database connectivity.
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /screen:
+    post:
+      summary: Screen Candidate CV
+      description: >
+        Accepts a candidate CV PDF file and a job description (by jd_id or jd_text),
+        applies PII masking and prompt-injection detection, and returns structured
+        extraction, score, citations, and trace metrics.
+      operationId: screenCandidate
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Candidate CV in PDF format
+                jd_id:
+                  type: string
+                  nullable: true
+                  description: Identifier of a stored Job Description
+                jd_text:
+                  type: string
+                  nullable: true
+                  description: Raw Job Description text (used when jd_id is not provided)
+      responses:
+        "200":
+          description: Screening completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScreenResponse"
+        "400":
+          description: Invalid input (e.g. missing JD or invalid/empty PDF)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation Error
+
+  /search:
+    post:
+      summary: Hybrid Candidate Search
+      description: >
+        Searches screened candidates using hard filters (min_years, location, top_k)
+        combined with skill/keyword and vector similarity scoring.
+      operationId: searchCandidates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchRequest"
+      responses:
+        "200":
+          description: Search completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResponse"
+        "422":
+          description: Validation Error
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - version
+        - git_sha
+        - db_connected
+      properties:
+        status:
+          type: string
+          example: ok
+        version:
+          type: string
+          example: 0.1.0
+        git_sha:
+          type: string
+          example: local
+        db_connected:
+          type: boolean
+          example: false
+
+    TraceInfo:
+      type: object
+      required:
+        - latency_ms
+        - tokens
+      properties:
+        latency_ms:
+          type: number
+          format: float
+          example: 124.5
+        tokens:
+          type: integer
+          example: 0
+
+    ExtractedCV:
+      type: object
+      properties:
+        skills:
+          type: array
+          items:
+            type: string
+          example: ["Python", "FastAPI", "PostgreSQL"]
+        years_exp:
+          type: number
+          format: float
+          nullable: true
+          example: 3.0
+        location:
+          type: string
+          nullable: true
+          example: Ho Chi Minh City
+        summary:
+          type: string
+          nullable: true
+
+    ScreenResponse:
+      type: object
+      required:
+        - candidate_id
+        - pii_masked
+        - injection_detected
+        - extracted_json
+        - score
+        - citations
+        - trace
+      properties:
+        candidate_id:
+          type: string
+          example: cand_001
+        pii_masked:
+          type: boolean
+          example: true
+        injection_detected:
+          type: boolean
+          example: false
+        extracted_json:
+          $ref: "#/components/schemas/ExtractedCV"
+        score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          example: 82.5
+        citations:
+          type: array
+          items:
+            type: string
+          example: ["3 years experience building FastAPI microservices"]
+        trace:
+          $ref: "#/components/schemas/TraceInfo"
+
+    SearchFilters:
+      type: object
+      properties:
+        min_years:
+          type: number
+          format: float
+          nullable: true
+          example: 2.0
+        location:
+          type: string
+          nullable: true
+          example: Ho Chi Minh City
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 5
+          example: 5
+
+    SearchRequest:
+      type: object
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          example: Python backend engineer with FastAPI and PostgreSQL
+        filters:
+          $ref: "#/components/schemas/SearchFilters"
+
+    SearchResultItem:
+      type: object
+      required:
+        - candidate_id
+        - hybrid_score
+        - matched_skills
+        - citation_quote
+      properties:
+        candidate_id:
+          type: string
+          example: cand_001
+        hybrid_score:
+          type: number
+          format: float
+          example: 0.89
+        matched_skills:
+          type: array
+          items:
+            type: string
+          example: ["Python", "FastAPI"]
+        citation_quote:
+          type: string
+          example: Built scalable REST APIs with FastAPI and PostgreSQL.
+
+    SearchResponse:
+      type: object
+      required:
+        - total_matched
+        - results
+        - trace
+      properties:
+        total_matched:
+          type: integer
+          example: 1
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchResultItem"
+        trace:
+          $ref: "#/components/schemas/TraceInfo"
+
+    ErrorResponse:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          example: Invalid PDF file
