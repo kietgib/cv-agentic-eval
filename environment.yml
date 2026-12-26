@@ -1,0 +1,16 @@
+name: hr-harness
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - fastapi
+      - uvicorn[standard]
+      - pydantic
+      - pydantic-settings
+      - httpx
+      - pytest
+      - pytest-asyncio
+      - respx
+      - ruff
