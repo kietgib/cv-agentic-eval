@@ -1,19 +1,48 @@
 /docs
 
-# Environment variables
-.env
-.env.*
-!.env.example
-
 # Python
 __pycache__/
 *.py[cod]
+*.pyd
 *$py.class
-.venv/
-venv/
-.pytest_cache/
-.ruff_cache/
 *.egg-info/
 dist/
 build/
 
+# Environments
+.venv/
+venv/
+env/
+.conda/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Testing / tooling
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+
+# Model files
+*.gguf
+*.safetensors
+*.bin
+checkpoints/
+models/
