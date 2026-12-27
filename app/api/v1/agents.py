@@ -28,6 +28,11 @@ async def run_agent(payload: AgentRunRequest, request: Request) -> AgentResult:
             "answer concisely based on verified tool results."
         ),
         max_iterations=5,
-        allowed_tools=["get_candidate_profile"],
+        allowed_tools=[
+            "get_candidate_profile",
+            "search_candidates",
+            "get_job_description",
+            "compare_candidates",
+        ],
     )
     return await runtime.run(task=payload.task, config=config)

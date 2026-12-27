@@ -7,7 +7,12 @@ from app.api.router import api_router
 from app.core.config import settings
 from app.core.logging import setup_logging
 from app.harness.core.runtime.agent import AgentRuntime
-from app.harness.core.tools.mock_tools import GetCandidateProfileTool
+from app.harness.core.tools.mock_tools import (
+    CompareCandidatesTool,
+    GetCandidateProfileTool,
+    GetJobDescriptionTool,
+    SearchCandidatesTool,
+)
 from app.harness.core.tools.registry import ToolRegistry
 from app.infrastructure.llm.container import create_llm_gateway
 
@@ -20,6 +25,9 @@ async def lifespan(app: FastAPI):
         llm_gateway = create_llm_gateway(http_client)
         tool_registry = ToolRegistry()
         tool_registry.register(GetCandidateProfileTool())
+        tool_registry.register(SearchCandidatesTool())
+        tool_registry.register(GetJobDescriptionTool())
+        tool_registry.register(CompareCandidatesTool())
 
         app.state.http_client = http_client
         app.state.llm_gateway = llm_gateway
