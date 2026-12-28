@@ -1,19 +1,47 @@
-/docs
-
-# Environment variables
+# --- Secrets & Environment ---
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+.aws/
 
-# Python
+# --- Python & uv ---
+.venv/
+venv/
 __pycache__/
 *.py[cod]
 *$py.class
-.venv/
-venv/
+*.egg-info/
+.Python
+
+# --- Testing, Lint & Coverage ---
 .pytest_cache/
 .ruff_cache/
-*.egg-info/
-dist/
-build/
+.mypy_cache/
+.coverage
+htmlcov/
 
+# --- Frontend ---
+node_modules/
+
+# --- Build & AWS Lambda / Serverless ---
+build/
+dist/
+.aws-sam/
+*.zip
+lambda_layer/
+
+# --- Project Data (không đẩy PDF/file tạm lên Git) ---
+eval/golden_pdfs/
+eval/feedback_inbox/
+uploads/
+tmp/
+*.log
+
+# --- IDE & OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

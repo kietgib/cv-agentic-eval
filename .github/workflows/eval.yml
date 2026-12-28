@@ -1,0 +1,37 @@
+name: eval
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+concurrency:
+  group: eval-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  eval-gate:
+    # Kết quả gắn vào commit của dev, nên PR dev -> main thấy được check này
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      EVAL_API_URL: ${{ secrets.EVAL_API_URL }}
+      EVAL_TOKEN: ${{ secrets.EVAL_TOKEN }}
+      DEV_URL: ${{ secrets.DEV_URL }}
+      GIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python scripts/ci_eval.py gate
+
+  promote-baseline:
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged && github.event.pull_request.head.ref == 'dev'
+    runs-on: ubuntu-latest
+    env:
+      EVAL_API_URL: ${{ secrets.EVAL_API_URL }}
+      EVAL_TOKEN: ${{ secrets.EVAL_TOKEN }}
+      GIT_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python scripts/ci_eval.py promote

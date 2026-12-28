@@ -1,0 +1,10 @@
+**
+!requirements.txt
+!app/**
+!contracts/**
+!db/**
+!scripts/**
+!frontend/**
+frontend/node_modules
+app/web/dist
+**/__pycache__
