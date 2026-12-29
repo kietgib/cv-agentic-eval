@@ -60,7 +60,7 @@ def filter_cvs(
 
 @router.get("/cvs")
 def list_cvs(
-    limit: int = Query(default=20, ge=1, le=100),
+    limit: int = Query(default=100, ge=1, le=500),
     _user: dict = Depends(require_hr_user),
 ) -> list[dict]:
     return cv_repository.list_recent(limit)

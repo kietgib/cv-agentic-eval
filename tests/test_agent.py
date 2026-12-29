@@ -226,3 +226,24 @@ def test_new_hr_tools_and_pii_filtering(monkeypatch):
     )
     ev_data = json.loads(ev_raw)
     assert ok and ev_data["total_matches"] == 1 and "FastAPI" in ev_data["snippets"][0]
+
+    monkeypatch.setattr(
+        tools.cv_repository,
+        "list_recent",
+        lambda _limit: [
+            {"id": cv1, "parse_status": "parsed", "years_experience": 4.0, "location": "HCMC", "created_at": "2026"},
+            {"id": cv2, "parse_status": "needs_ocr", "years_experience": None, "location": None, "created_at": "2026"},
+        ],
+    )
+    all_raw, ok = tools.execute("list_cvs", "{}")
+    assert ok and len(json.loads(all_raw)) == 2
+    ocr_raw, ok = tools.execute("list_cvs", json.dumps({"parse_status": "needs_ocr"}))
+    assert ok and len(json.loads(ocr_raw)) == 1
+
+    monkeypatch.setattr(
+        tools.cv_repository,
+        "get_profile",
+        lambda cid: {"id": cid, "parse_status": "failed", "years_experience": None, "location": None, "skills": []},
+    )
+    failed_raw, ok = tools.execute("get_candidate", json.dumps({"cv_id": str(cv2)}))
+    assert ok and json.loads(failed_raw)["parse_status"] == "failed"

@@ -66,12 +66,28 @@ def filter_cvs(
     return [{key: row[key] for key in keep} for row in filter_candidates_hard(criteria)]
 
 
+def list_cvs(
+    parse_status: str | None = None,
+    limit: Annotated[int, Field(ge=1, le=100)] = 50,
+) -> list[dict]:
+    """Liệt kê tất cả CV đã upload (kể cả chưa parse, failed, needs_ocr) mới nhất."""
+    rows = cv_repository.list_recent(limit)
+    keep = ("id", "parse_status", "years_experience", "location", "created_at")
+    items = [{key: row[key] for key in keep if key in row} for row in rows]
+    if parse_status:
+        target = parse_status.strip().lower()
+        items = [item for item in items if (item.get("parse_status") or "").lower() == target]
+    return items
+
+
 def get_candidate(cv_id: UUID) -> dict:
     """Xem hồ sơ đã ẩn danh của một ứng viên: kỹ năng, kinh nghiệm, dự án, học vấn."""
     row = cv_repository.get_profile(cv_id)
-    if not row or row["parse_status"] != "parsed":
-        raise NotFoundError("Không tìm thấy hồ sơ đã phân tích")
-    parsed = row.pop("parsed_json") or {}
+    if not row:
+        raise NotFoundError("Không tìm thấy hồ sơ")
+    parsed = row.pop("parsed_json", None) or {}
+    if row["parse_status"] != "parsed":
+        return {**row, "note": f"CV đang ở trạng thái '{row['parse_status']}', chưa có nội dung phân tích"}
     keys = ("summary", "experiences", "projects", "education", "certifications", "languages")
     return {**row, **{key: parsed.get(key) for key in keys}}
 
@@ -231,7 +247,7 @@ def search_cv_evidence(
 TOOLS: dict[str, Callable] = {
     fn.__name__: fn
     for fn in (
-        list_jds, get_jd, list_applicants, search_cvs, filter_cvs, get_candidate,
+        list_jds, get_jd, list_applicants, list_cvs, search_cvs, filter_cvs, get_candidate,
         screen_candidates, get_ranking, get_stats,
         get_score_detail, compare_candidates, get_candidate_applications, search_cv_evidence,
     )

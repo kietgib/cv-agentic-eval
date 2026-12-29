@@ -5,7 +5,7 @@ import { api, openCv } from "../api";
 import { APP_STATUS, date, Loading, Notice, PARSE, Score, useAction, useLoad } from "../ui";
 
 export function Candidates() {
-  const recent = useLoad(() => api("/cvs?limit=100"));
+  const recent = useLoad(() => api("/cvs?limit=500"));
   const [found, setFound] = useState(null);
   const { busy, message, run } = useAction();
 
@@ -71,7 +71,15 @@ export function Candidates() {
 export function CandidateDetail() {
   const { id } = useParams();
   const candidate = useLoad(() => api(`/cvs/${id}`), [id]);
-  const { message, run } = useAction();
+  const { busy, message, run } = useAction();
+
+  const reparse = () => {
+    run(async () => {
+      const res = await api(`/cvs/${id}/parse?force=true`, { method: "POST" });
+      await candidate.reload();
+      return `Trạng thái mới: ${PARSE[res.parse_status] || res.parse_status}`;
+    });
+  };
 
   const feedback = (application, verdict) => {
     const note = window.prompt("Ghi chú cho phản hồi (không ghi thông tin cá nhân):", "");
@@ -91,7 +99,12 @@ export function CandidateDetail() {
             <Link to="/hr/candidates">← Ứng viên</Link>
             <div className="heading">
               <h1>{c.applications[0]?.full_name || `Hồ sơ ${c.id.slice(0, 8)}`}</h1>
-              <button onClick={() => run(() => openCv(id))}>Xem PDF</button>
+              <div className="row">
+                {c.parse_status !== "parsed" && (
+                  <button type="button" onClick={reparse} disabled={busy}>Phân tích lại</button>
+                )}
+                <button onClick={() => run(() => openCv(id))}>Xem PDF</button>
+              </div>
             </div>
             <Notice message={message} />
             <section className="card">

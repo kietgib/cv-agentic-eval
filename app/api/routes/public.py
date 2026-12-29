@@ -49,8 +49,8 @@ def get_job(jd_id: str) -> dict:
     "/jobs/{jd_id}/apply",
     status_code=201,
     dependencies=[
-        Depends(limit("apply", 5, 600)),
-        Depends(limit("apply-all", 100, 3600, per_client=False)),
+        Depends(limit("apply", 50, 600)),
+        Depends(limit("apply-all", 300, 3600, per_client=False)),
     ],
 )
 def apply(
