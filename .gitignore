@@ -5,6 +5,7 @@
 *.pem
 *.key
 .aws/
+docs/
 
 # --- Python & uv ---
 .venv/

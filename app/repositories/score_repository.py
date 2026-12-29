@@ -20,6 +20,21 @@ def find(jd_uuid: UUID, cv_id: UUID, prompt_version: str, model_id: str) -> dict
         ).fetchone()
 
 
+def find_latest(jd_uuid: UUID, cv_id: UUID) -> dict | None:
+    with get_db_conn() as conn:
+        return conn.execute(
+            """
+            SELECT hard_filter_passed, total_score::float AS total_score, band,
+                   criterion_scores_json, gaps_json, prompt_version, model_id, created_at
+            FROM cv_scores
+            WHERE jd_id = %s AND cv_id = %s
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (jd_uuid, cv_id),
+        ).fetchone()
+
+
 def save(jd_uuid: UUID, result: ScoringResult) -> None:
     with get_db_conn() as conn:
         conn.execute(

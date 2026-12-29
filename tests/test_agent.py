@@ -148,3 +148,81 @@ def test_jina_request_sends_task_only_to_jina(monkeypatch):
         assert len(embedding_client.embed_text("python", task="retrieval.query")) == 768
     assert bodies[0]["task"] == "retrieval.query" and bodies[0]["input"] == ["python"]
     assert "task" not in bodies[1]
+
+
+def test_new_hr_tools_and_pii_filtering(monkeypatch):
+    from types import SimpleNamespace
+
+    cv1, cv2 = uuid4(), uuid4()
+    fake_jd = SimpleNamespace(
+        jd_id="jd-py", title="Backend Python", min_years_exp=2, must_have_skills=["Python", "FastAPI"]
+    )
+    monkeypatch.setattr(tools.jd_repository, "get", lambda jd_id: ("jd-uuid", fake_jd) if jd_id == "jd-py" else None)
+    monkeypatch.setattr(
+        tools.score_repository,
+        "find_latest",
+        lambda _jd, cid: {
+            "total_score": 88.0 if cid == cv1 else 65.0,
+            "band": "shortlist" if cid == cv1 else "borderline",
+            "hard_filter_passed": True,
+            "criterion_scores_json": [{"criterion_id": "python", "raw_score": 9, "evidence_snippet": "4y FastAPI"}],
+            "gaps_json": ["Missing Docker"] if cid == cv2 else [],
+            "created_at": "2026-12-29T00:00:00Z",
+        },
+    )
+    monkeypatch.setattr(
+        tools.cv_repository,
+        "get_profile",
+        lambda cid: {
+            "id": cid,
+            "parse_status": "parsed",
+            "years_experience": 4.0 if cid == cv1 else 2.5,
+            "location": "HCMC",
+            "skills": ["Python", "FastAPI"],
+        },
+    )
+    monkeypatch.setattr(
+        tools.application_repository,
+        "list_for_cv",
+        lambda _cid: [
+            {
+                "jd_id": "jd-py",
+                "title": "Backend Python",
+                "full_name": "Secret Name",
+                "email": "secret@example.com",
+                "phone": "0900000000",
+                "status": "shortlisted",
+                "total_score": 88.0,
+                "band": "shortlist",
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        tools.cv_repository,
+        "get_for_ingestion",
+        lambda _ids, _limit: [
+            {
+                "id": cv1,
+                "parse_status": "parsed",
+                "masked_text": "Experience\nBuilt FastAPI services for 4 years.\nUsed PostgreSQL and Redis.",
+            }
+        ],
+    )
+
+    detail_raw, ok = tools.execute("get_score_detail", json.dumps({"jd_id": "jd-py", "cv_id": str(cv1)}))
+    assert ok and "4y FastAPI" in detail_raw
+
+    cmp_raw, ok = tools.execute(
+        "compare_candidates", json.dumps({"jd_id": "jd-py", "cv_ids": [str(cv2), str(cv1)]})
+    )
+    cmp_data = json.loads(cmp_raw)
+    assert ok and [row["cv_id"] for row in cmp_data["comparisons"]] == [str(cv1), str(cv2)]
+
+    apps_raw, ok = tools.execute("get_candidate_applications", json.dumps({"cv_id": str(cv1)}))
+    assert ok and "Secret Name" not in apps_raw and "secret@example.com" not in apps_raw
+
+    ev_raw, ok = tools.execute(
+        "search_cv_evidence", json.dumps({"cv_id": str(cv1), "keyword": "FastAPI"})
+    )
+    ev_data = json.loads(ev_raw)
+    assert ok and ev_data["total_matches"] == 1 and "FastAPI" in ev_data["snippets"][0]

@@ -10,7 +10,7 @@ from app.agent.tools import TOOLS
 
 server = MCPServer("cv-screening")
 for tool in TOOLS.values():
-    server.add_tool(tool, description=tool.__doc__.strip())
+    server.add_tool(tool, description=(tool.__doc__ or tool.__name__).strip())
 
 if __name__ == "__main__":
     server.run()

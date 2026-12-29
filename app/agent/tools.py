@@ -122,11 +122,118 @@ def get_stats() -> dict:
     return {"jobs": data["jobs"], "by_day": [row for row in data["by_day"] if row["applications"]]}
 
 
+def get_score_detail(jd_id: str, cv_id: UUID) -> dict:
+    """Xem chi tiết điểm từng tiêu chí, bằng chứng trích dẫn và điểm thiếu sót của một CV với JD."""
+    found = jd_repository.get(jd_id)
+    if not found:
+        raise NotFoundError("Không tìm thấy JD")
+    score = score_repository.find_latest(found[0], cv_id)
+    if not score:
+        raise NotFoundError("CV này chưa được chấm cho JD đã chọn")
+    return {
+        "jd_id": jd_id,
+        "cv_id": str(cv_id),
+        "total_score": score["total_score"],
+        "band": score["band"],
+        "hard_filter_passed": score["hard_filter_passed"],
+        "criterion_scores": score["criterion_scores_json"],
+        "gaps": score["gaps_json"],
+        "scored_at": score["created_at"],
+    }
+
+
+def compare_candidates(
+    jd_id: str,
+    cv_ids: Annotated[list[UUID], Field(min_length=2, max_length=5, description="Danh sách 2 đến 5 cv_id cần so sánh")],
+) -> dict:
+    """So sánh trực tiếp 2 đến 5 ứng viên theo hồ sơ ẩn danh và điểm chấm của một JD."""
+    found = jd_repository.get(jd_id)
+    if not found:
+        raise NotFoundError("Không tìm thấy JD")
+    jd_uuid, jd = found
+
+    comparisons: list[dict] = []
+    missing_cv_ids: list[str] = []
+    for cid in cv_ids:
+        profile = cv_repository.get_profile(cid)
+        if not profile or profile["parse_status"] != "parsed":
+            missing_cv_ids.append(str(cid))
+            continue
+        score = score_repository.find_latest(jd_uuid, cid)
+        entry = {
+            "cv_id": str(cid),
+            "years_experience": profile["years_experience"],
+            "location": profile["location"],
+            "skills": profile["skills"],
+            "scored": score is not None,
+        }
+        if score:
+            entry.update(
+                {
+                    "total_score": score["total_score"],
+                    "band": score["band"],
+                    "hard_filter_passed": score["hard_filter_passed"],
+                    "criteria": {
+                        c["criterion_id"]: c["raw_score"] for c in (score["criterion_scores_json"] or [])
+                    },
+                    "gaps": [g[:140] for g in (score["gaps_json"] or [])[:3]],
+                }
+            )
+        comparisons.append(entry)
+
+    comparisons.sort(key=lambda item: item.get("total_score", -1), reverse=True)
+    return {
+        "jd_id": jd.jd_id,
+        "jd_title": jd.title,
+        "min_years_exp": jd.min_years_exp,
+        "must_have_skills": jd.must_have_skills,
+        "comparisons": comparisons,
+        "missing_cv_ids": missing_cv_ids,
+    }
+
+
+def get_candidate_applications(cv_id: UUID) -> list[dict]:
+    """Xem các vị trí mà một ứng viên đã nộp đơn kèm trạng thái và điểm (đã ẩn PII)."""
+    rows = application_repository.list_for_cv(cv_id)
+    keep = ("jd_id", "title", "status", "total_score", "band")
+    return [{key: row[key] for key in keep if key in row} for row in rows]
+
+
+def search_cv_evidence(
+    cv_id: UUID,
+    keyword: Annotated[
+        str,
+        Field(min_length=2, max_length=100, description="Từ khoá kỹ năng hoặc kinh nghiệm cần kiểm chứng"),
+    ],
+    max_snippets: Annotated[int, Field(ge=1, le=10)] = 5,
+) -> dict:
+    """Tìm các đoạn trích nguyên văn trong CV đã ẩn danh chứa từ khoá cần kiểm chứng."""
+    rows = cv_repository.get_for_ingestion([cv_id], 1)
+    if not rows or rows[0]["parse_status"] != "parsed":
+        raise NotFoundError("Không tìm thấy CV đã phân tích")
+    masked_text = rows[0].get("masked_text") or ""
+    kw_lower = keyword.strip().lower()
+    snippets: list[str] = []
+    for line in masked_text.splitlines():
+        stripped = line.strip()
+        if stripped and kw_lower in stripped.lower():
+            snippets.append(stripped[:260])
+            if len(snippets) >= max_snippets:
+                break
+    return {
+        "cv_id": str(cv_id),
+        "keyword": keyword,
+        "total_matches": len(snippets),
+        "snippets": snippets,
+    }
+
+
 TOOLS: dict[str, Callable] = {
     fn.__name__: fn
     for fn in (
         list_jds, get_jd, list_applicants, search_cvs, filter_cvs, get_candidate,
         screen_candidates, get_ranking, get_stats,
+        get_score_detail, compare_candidates, get_candidate_applications, search_cv_evidence,
     )
 }
 
