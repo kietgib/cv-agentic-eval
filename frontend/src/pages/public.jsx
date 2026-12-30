@@ -9,12 +9,28 @@ import { Loading, Notice, useAction, useLoad, WORK_MODES } from "../ui";
 const HIGHLIGHT_ICONS = [ShieldCheckIcon, CodeIcon, SparkIcon];
 const PROCESS_ICONS = [UploadIcon, SearchIcon, ChatIcon];
 
-const JobCard = ({ job }) => (
-  <Link to={`/jobs/${job.jd_id}`} className="card job">
-    <h3>{job.title}</h3>
+const JobCard = ({ job, featured = false }) => (
+  <div className={`card job ${featured ? "job-featured" : ""}`}>
+    <div className="heading">
+      <div>
+        <span className="badge open">Đang mở</span>
+        <h3><Link to={`/jobs/${job.jd_id}`}>{job.title}</Link></h3>
+      </div>
+    </div>
     <p className="muted">{job.location} · {WORK_MODES[job.work_mode]} · từ {job.min_years_exp} năm kinh nghiệm</p>
+    {job.description && (
+      <p className="job-desc">
+        {job.description.slice(0, 160)}{job.description.length > 160 ? "…" : ""}
+      </p>
+    )}
     <div className="chips">{job.must_have_skills.map((skill) => <span key={skill}>{skill}</span>)}</div>
-  </Link>
+    <div className="row job-actions">
+      <Link to={`/jobs/${job.jd_id}`} className="button">Xem chi tiết &amp; Ứng tuyển</Link>
+      <a href={`/public/jobs/${job.jd_id}/pdf`} target="_blank" rel="noreferrer" className="button ghost">
+        Đọc JD (PDF) ↗
+      </a>
+    </div>
+  </div>
 );
 
 export function Home() {
@@ -33,6 +49,22 @@ export function Home() {
         </div>
         <img className="hero-img" src="/images/hero-recruitment.jpg" alt="Đội ngũ tuyển dụng và ứng viên tại HireGuard Talent" />
       </section>
+
+      <section className="featured-jobs">
+        <div className="heading">
+          <div>
+            <h2>Vị trí mới nhất đang tuyển</h2>
+            <p className="subtitle">Thông tin tuyển dụng cập nhật trực tiếp — xem mô tả chi tiết, đọc bản PDF JD và nộp CV ngay.</p>
+          </div>
+          <Link to="/jobs" className="button ghost">Xem tất cả vị trí →</Link>
+        </div>
+        <Loading state={jobs}>
+          {(items) => items.length
+            ? <div className="grid">{items.slice(0, 4).map((job) => <JobCard job={job} featured key={job.jd_id} />)}</div>
+            : <p className="card muted">Hiện chưa có vị trí nào đang mở.</p>}
+        </Loading>
+      </section>
+
       <section className="grid three">
         {company.highlights.map(([title, text], idx) => {
           const IconComp = HIGHLIGHT_ICONS[idx % HIGHLIGHT_ICONS.length];
@@ -75,15 +107,6 @@ export function Home() {
           ))}
         </div>
       </section>
-      <div className="heading">
-        <h2>Vị trí mới nhất</h2>
-        <Link to="/jobs">Xem tất cả →</Link>
-      </div>
-      <Loading state={jobs}>
-        {(items) => items.length
-          ? <div className="grid">{items.slice(0, 4).map((job) => <JobCard job={job} key={job.jd_id} />)}</div>
-          : <p className="muted">Hiện chưa có vị trí nào đang mở.</p>}
-      </Loading>
     </>
   );
 }
@@ -150,15 +173,31 @@ function ApplyForm({ jobId }) {
 
 export function PublicJob() {
   const { id } = useParams();
+  const [showPdf, setShowPdf] = useState(false);
   const job = useLoad(() => api(`/public/jobs/${encodeURIComponent(id)}`), [id]);
   return (
     <Loading state={job}>
       {(data) => (
         <div className="split">
-          <article>
+          <article className="stack">
             <Link to="/jobs">← Tất cả vị trí</Link>
             <h1>{data.title}</h1>
             <p className="muted">{data.location} · {WORK_MODES[data.work_mode]} · từ {data.min_years_exp} năm kinh nghiệm</p>
+            <div className="row">
+              <button type="button" className="ghost" onClick={() => setShowPdf((v) => !v)}>
+                {showPdf ? "Ẩn bản JD PDF" : "Xem bản JD PDF trực tiếp"}
+              </button>
+              <a href={`/public/jobs/${data.jd_id}/pdf`} target="_blank" rel="noreferrer" className="button ghost">
+                Mở file JD PDF ↗
+              </a>
+            </div>
+            {showPdf && (
+              <iframe
+                className="pdf-frame"
+                title={`JD PDF ${data.title}`}
+                src={`/public/jobs/${data.jd_id}/pdf`}
+              />
+            )}
             {data.description && <><h2>Mô tả công việc</h2><p className="pre">{data.description}</p></>}
             <h2>Yêu cầu</h2>
             <div className="chips">{data.must_have_skills.map((s) => <span key={s}>{s}</span>)}</div>

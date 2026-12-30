@@ -4,11 +4,13 @@ import logging
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from botocore.exceptions import ClientError
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile
 from pydantic import StringConstraints
 
 from app.api.rate_limit import limit
 from app.api.routes.cvs import MAX_PDF_BYTES
+from app.infrastructure import storage
 from app.repositories import application_repository, jd_repository
 from app.services.ingestion import ingest_cv_by_id
 from app.services.upload import store_cv
@@ -43,6 +45,23 @@ def list_jobs() -> list[dict]:
 @router.get("/jobs/{jd_id}")
 def get_job(jd_id: str) -> dict:
     return _public(_open_job(jd_id))
+
+
+@router.get("/jobs/{jd_id}/pdf")
+def get_job_pdf(jd_id: str) -> Response:
+    _open_job(jd_id)
+    try:
+        pdf_bytes = storage.get_object_bytes(f"jds/{jd_id}.pdf")
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code", "")
+        if code in ("NoSuchKey", "404", "NotFound"):
+            raise HTTPException(status_code=404, detail="Vị trí này chưa có file JD PDF") from exc
+        raise
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{jd_id}.pdf"'},
+    )
 
 
 @router.post(

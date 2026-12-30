@@ -39,7 +39,7 @@ const EMPTY_JOB = {
 };
 const splitSkills = (text) => text.split(",").map((s) => s.trim()).filter(Boolean);
 
-function JobForm({ initial, isNew, onSaved }) {
+function JobForm({ initial, isNew, onSaved, onReload }) {
   const [job, setJob] = useState({
     ...initial,
     must: initial.must_have_skills.join(", "),
@@ -50,6 +50,19 @@ function JobForm({ initial, isNew, onSaved }) {
   const setRow = (index, key, value) =>
     setJob({ ...job, rubric: job.rubric.map((r, i) => (i === index ? { ...r, [key]: value } : r)) });
   const total = job.rubric.reduce((sum, r) => sum + Number(r.weight || 0), 0);
+
+  const uploadJdPdf = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    run(async () => {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await api(`/jds/${job.jd_id}/pdf`, { method: "POST", form });
+      if (onReload) await onReload();
+      return `Đã tải lên JD PDF (${res.extracted_chars} ký tự được trích xuất).`;
+    });
+  };
 
   const submit = (event) => {
     event.preventDefault();
@@ -95,6 +108,19 @@ function JobForm({ initial, isNew, onSaved }) {
         <label>Kỹ năng lợi thế<input value={job.nice} onChange={set("nice")} /></label>
         <label>Mô tả công việc (ứng viên thấy)<textarea rows={6} value={job.description} onChange={set("description")} /></label>
         <label>Quyền lợi (ứng viên thấy)<textarea rows={4} value={job.benefits} onChange={set("benefits")} /></label>
+        {!isNew && (
+          <div className="row">
+            <label className="button ghost">
+              Tải lên file JD PDF (ứng viên xem trên trang chính)
+              <input type="file" accept="application/pdf" hidden onChange={uploadJdPdf} disabled={busy} />
+            </label>
+            {job.status === "open" && (
+              <a href={`/public/jobs/${job.jd_id}/pdf`} target="_blank" rel="noreferrer" className="button ghost">
+                Xem file JD PDF hiện tại ↗
+              </a>
+            )}
+          </div>
+        )}
       </section>
       <section className="card stack">
         <h2>Tiêu chí chấm điểm <small className={Math.abs(total - 100) > 0.01 ? "bad" : "muted"}>tổng {total}/100</small></h2>
@@ -208,7 +234,7 @@ export function JobDetail() {
           )}
           {current === "applicants"
             ? <Applicants jobId={id} />
-            : <JobForm key={id} initial={data} isNew={isNew} onSaved={(saved) => isNew && navigate(`/hr/jobs/${saved}`, { replace: true })} />}
+            : <JobForm key={id} initial={data} isNew={isNew} onReload={job.reload} onSaved={(saved) => isNew && navigate(`/hr/jobs/${saved}`, { replace: true })} />}
         </>
       )}
     </Loading>

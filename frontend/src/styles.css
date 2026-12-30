@@ -158,7 +158,15 @@ aside > a.active { background: var(--accent-soft); color: var(--accent); font-we
   margin-bottom: 10px;
 }
 
-.job { text-decoration: none; color: inherit; transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
+.job { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 10px; transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
+.job h3 { margin: 4px 0 0; font-size: 18px; }
+.job h3 a { text-decoration: none; color: var(--ink); }
+.job h3 a:hover { color: var(--accent); }
+.job-featured { border-color: #b9dcd2; background: linear-gradient(180deg, #ffffff 0%, #f9fcfb 100%); }
+.job-desc { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.job-actions { margin-top: auto; padding-top: 6px; }
+.featured-jobs { margin-bottom: 22px; }
+.pdf-frame { width: 100%; height: 540px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .job:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-md); }
 
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 28px; align-items: start; }
