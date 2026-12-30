@@ -199,7 +199,7 @@ def test_new_hr_tools_and_pii_filtering(monkeypatch):
     )
     monkeypatch.setattr(
         tools.cv_repository,
-        "get_for_ingestion",
+        "get_for_screening",
         lambda _ids, _limit: [
             {
                 "id": cv1,

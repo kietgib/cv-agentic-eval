@@ -224,7 +224,7 @@ def search_cv_evidence(
     max_snippets: Annotated[int, Field(ge=1, le=10)] = 5,
 ) -> dict:
     """Tìm các đoạn trích nguyên văn trong CV đã ẩn danh chứa từ khoá cần kiểm chứng."""
-    rows = cv_repository.get_for_ingestion([cv_id], 1)
+    rows = cv_repository.get_for_screening([cv_id], 1)
     if not rows or rows[0]["parse_status"] != "parsed":
         raise NotFoundError("Không tìm thấy CV đã phân tích")
     masked_text = rows[0].get("masked_text") or ""
