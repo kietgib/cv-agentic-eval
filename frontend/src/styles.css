@@ -54,6 +54,8 @@ p:last-child { margin-bottom: 0; }
 .quiet { color: var(--muted); }
 
 .page { max-width: 1120px; width: 100%; margin: 0 auto; padding: 26px 24px 56px; min-width: 0; }
+.public-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.public-shell > .page { flex: 1; }
 
 .shell { display: flex; min-height: 100vh; }
 aside {

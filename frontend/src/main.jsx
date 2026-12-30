@@ -6,6 +6,7 @@ import { company } from "./company";
 import Assistant from "./pages/assistant";
 import { Login, Register } from "./pages/auth";
 import { CandidateDetail, Candidates } from "./pages/candidates";
+import ComparePage from "./pages/compare";
 import Dashboard from "./pages/dashboard";
 import { JobDetail, JobList } from "./pages/jobs";
 import { Home, PublicJob, PublicJobs } from "./pages/public";
@@ -14,7 +15,7 @@ import "./styles.css";
 
 function PublicLayout() {
   return (
-    <>
+    <div className="public-shell">
       <header className="topbar">
         <Link to="/" className="brand">{company.name}</Link>
         <nav>
@@ -32,7 +33,7 @@ function PublicLayout() {
           </div>
         </div>
       </footer>
-    </>
+    </div>
   );
 }
 
@@ -51,6 +52,7 @@ function HrLayout() {
         <NavLink to="/hr/dashboard">Tổng quan</NavLink>
         <NavLink to="/hr/jobs">Vị trí tuyển dụng</NavLink>
         <NavLink to="/hr/candidates">Kho ứng viên</NavLink>
+        <NavLink to="/hr/compare">So sánh ứng viên</NavLink>
         <NavLink to="/hr/assistant">Trợ lý tuyển dụng</NavLink>
         {user.role === "admin" && <NavLink to="/hr/team">Đội ngũ HR</NavLink>}
         <div className="spacer" />
@@ -82,6 +84,7 @@ createRoot(document.getElementById("root")).render(
         <Route path="jobs/:id" element={<JobDetail />} />
         <Route path="candidates" element={<Candidates />} />
         <Route path="candidates/:id" element={<CandidateDetail />} />
+        <Route path="compare" element={<ComparePage />} />
         <Route path="assistant" element={<Assistant />} />
         <Route path="team" element={<Team />} />
       </Route>
