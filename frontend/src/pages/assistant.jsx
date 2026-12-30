@@ -55,10 +55,6 @@ export default function Assistant() {
           <div className="bubble">
             <p className="pre"><Answer text={t.answer} /></p>
             {t.warnings.map((w) => <p className="notice error" key={w}>{w}</p>)}
-            <details>
-              <summary>{t.steps.length} công cụ · {t.usage.prompt_tokens + t.usage.completion_tokens} token</summary>
-              <ol>{t.steps.map((s, x) => <li key={x}><code>{s.tool}({s.arguments})</code> {s.ok ? "✓" : `✗ ${s.error}`}</li>)}</ol>
-            </details>
           </div>
         </div>
       ))}
