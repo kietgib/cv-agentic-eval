@@ -247,3 +247,15 @@ def test_new_hr_tools_and_pii_filtering(monkeypatch):
     )
     failed_raw, ok = tools.execute("get_candidate", json.dumps({"cv_id": str(cv2)}))
     assert ok and json.loads(failed_raw)["parse_status"] == "failed"
+
+
+def test_clean_plain_text_converts_markdown_tables_to_readable_lines():
+    raw = (
+        "### Kết quả\n"
+        "CV ID | Điểm | Nhóm\n"
+        "---|---|---\n"
+        "**2d5fb005** | 82.0 | shortlist\n"
+    )
+    cleaned = loop._clean_plain_text(raw)
+    assert "|" not in cleaned and "---" not in cleaned and "**" not in cleaned
+    assert "- 2d5fb005: Điểm: 82.0, Nhóm: shortlist" in cleaned
