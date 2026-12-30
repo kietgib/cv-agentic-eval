@@ -12,8 +12,13 @@ export default function Dashboard() {
   };
   return (
     <>
-      <h1>Tổng quan tuyển dụng</h1>
-      <p className="subtitle">Theo dõi tiến độ tiếp nhận CV, kết quả sàng lọc theo rubric và hỏi nhanh trợ lý AI.</p>
+      <section className="hr-banner">
+        <div>
+          <h1>Tổng quan tuyển dụng</h1>
+          <p className="subtitle">Theo dõi tiến độ tiếp nhận CV, kết quả sàng lọc theo rubric và hỏi nhanh trợ lý AI.</p>
+        </div>
+        <img className="hr-img" src="/images/hr-analytics.jpg" alt="Minh hoạ phân tích và sàng lọc CV" />
+      </section>
       <form className="card row" onSubmit={ask}>
         <input name="question" required maxLength={1000} placeholder="Hỏi trợ lý: vị trí nào đang nhiều hồ sơ nhất?" />
         <button>Hỏi trợ lý</button>

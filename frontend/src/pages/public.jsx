@@ -18,13 +18,16 @@ export function Home() {
   return (
     <>
       <section className="hero-card">
-        <span className="eyebrow">Cơ hội nghề nghiệp tại {company.name}</span>
-        <h1>{company.tagline}</h1>
-        <p>{company.about}</p>
-        <div className="row">
-          <Link to="/jobs" className="button">Xem vị trí đang tuyển</Link>
-          <a href="#quy-trinh" className="button ghost">Quy trình ứng tuyển</a>
+        <div>
+          <span className="eyebrow">Cơ hội nghề nghiệp tại {company.name}</span>
+          <h1>{company.tagline}</h1>
+          <p>{company.about}</p>
+          <div className="row">
+            <Link to="/jobs" className="button">Xem vị trí đang tuyển</Link>
+            <a href="#quy-trinh" className="button ghost">Quy trình ứng tuyển</a>
+          </div>
         </div>
+        <img className="hero-img" src="/images/hero-recruitment.jpg" alt="Đội ngũ tuyển dụng và ứng viên tại HireGuard Talent" />
       </section>
       <section className="grid three">
         {company.highlights.map(([title, text]) => (

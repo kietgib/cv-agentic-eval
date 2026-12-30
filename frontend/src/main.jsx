@@ -52,7 +52,6 @@ function HrLayout() {
         <NavLink to="/hr/dashboard">Tổng quan</NavLink>
         <NavLink to="/hr/jobs">Vị trí tuyển dụng</NavLink>
         <NavLink to="/hr/candidates">Kho ứng viên</NavLink>
-        <NavLink to="/hr/compare">So sánh ứng viên</NavLink>
         <NavLink to="/hr/assistant">Trợ lý tuyển dụng</NavLink>
         {user.role === "admin" && <NavLink to="/hr/team">Đội ngũ HR</NavLink>}
         <div className="spacer" />
