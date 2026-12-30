@@ -5,7 +5,12 @@ import { api } from "../api";
 import { Notice, useAction } from "../ui";
 
 const UUID = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
-const EXAMPLES = ["Có những vị trí nào đang mở?", "Ai đã nộp đơn và ai phù hợp nhất?", "Thống kê hồ sơ theo vị trí"];
+const EXAMPLES = [
+  "Có những vị trí nào đang mở?",
+  "Ai đã nộp đơn và ai phù hợp nhất?",
+  "So sánh các ứng viên nổi bật của vị trí backend_01",
+  "Thống kê hồ sơ theo vị trí",
+];
 
 // Đổi cv_id trong câu trả lời thành liên kết tới hồ sơ
 const Answer = ({ text }) =>
@@ -43,7 +48,10 @@ export default function Assistant() {
   return (
     <>
       <div className="heading">
-        <h1>Trợ lý tuyển dụng</h1>
+        <div>
+          <h1>Trợ lý tuyển dụng</h1>
+          <p className="subtitle">Hỏi đáp trực tiếp về vị trí đang mở, điểm đánh giá, so sánh ứng viên hoặc tìm kiếm bằng chứng trong CV.</p>
+        </div>
         <button className="ghost" disabled={busy || !turns.length} onClick={() => setTurns([])}>Cuộc trò chuyện mới</button>
       </div>
       {!turns.length && (

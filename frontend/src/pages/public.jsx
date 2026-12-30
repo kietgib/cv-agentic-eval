@@ -17,17 +17,33 @@ export function Home() {
   const jobs = useLoad(() => api("/public/jobs"));
   return (
     <>
-      <section className="hero">
+      <section className="hero-card">
+        <span className="eyebrow">Cơ hội nghề nghiệp tại {company.name}</span>
         <h1>{company.tagline}</h1>
         <p>{company.about}</p>
-        <Link to="/jobs" className="button">Xem vị trí đang tuyển</Link>
+        <div className="row">
+          <Link to="/jobs" className="button">Xem vị trí đang tuyển</Link>
+          <a href="#quy-trinh" className="button ghost">Quy trình ứng tuyển</a>
+        </div>
       </section>
       <section className="grid three">
         {company.highlights.map(([title, text]) => (
-          <div className="card" key={title}><h3>{title}</h3><p>{text}</p></div>
+          <div className="card" key={title}><h3>{title}</h3><p className="muted">{text}</p></div>
         ))}
       </section>
-      <h2>Vị trí mới nhất</h2>
+      <section id="quy-trinh" className="card">
+        <h2>Quy trình ứng tuyển minh bạch</h2>
+        <p className="subtitle">Mọi hồ sơ được xem xét công bằng dựa trên kinh nghiệm thực tế và kỹ năng phù hợp với vị trí.</p>
+        <div className="grid three">
+          {(company.process || []).map(([step, desc]) => (
+            <div key={step}><h3>{step}</h3><p className="muted">{desc}</p></div>
+          ))}
+        </div>
+      </section>
+      <div className="heading">
+        <h2>Vị trí mới nhất</h2>
+        <Link to="/jobs">Xem tất cả →</Link>
+      </div>
       <Loading state={jobs}>
         {(items) => items.length
           ? <div className="grid">{items.slice(0, 4).map((job) => <JobCard job={job} key={job.jd_id} />)}</div>
@@ -47,7 +63,10 @@ export function PublicJobs() {
         return (
           <>
             <div className="heading">
-              <h1>Vị trí đang tuyển</h1>
+              <div>
+                <h1>Vị trí đang tuyển</h1>
+                <p className="subtitle">Chọn vị trí phù hợp để xem mô tả chi tiết, yêu cầu kỹ năng và nộp CV PDF trực tiếp.</p>
+              </div>
               <select value={location} onChange={(e) => setLocation(e.target.value)} aria-label="Lọc theo địa điểm">
                 <option value="">Mọi địa điểm</option>
                 {[...new Set(items.map((job) => job.location))].map((value) => <option key={value}>{value}</option>)}
@@ -78,7 +97,8 @@ function ApplyForm({ jobId }) {
   if (done) return <div className="card"><h2>Đã nộp hồ sơ</h2><p>Cảm ơn bạn. Bộ phận tuyển dụng sẽ liên hệ qua email nếu phù hợp.</p></div>;
   return (
     <form className="card stack" onSubmit={submit}>
-      <h2>Nộp CV</h2>
+      <h2>Nộp hồ sơ ứng tuyển</h2>
+      <p className="muted">Hồ sơ của bạn được bảo mật và chỉ sử dụng cho mục đích tuyển dụng tại {company.name}.</p>
       <label>Họ và tên<input name="full_name" required minLength={2} maxLength={100} autoComplete="name" /></label>
       <label>Email<input name="email" type="email" required autoComplete="email" /></label>
       <label>Số điện thoại<input name="phone" pattern="[0-9+ .\(\)\-]*" maxLength={20} autoComplete="tel" /></label>

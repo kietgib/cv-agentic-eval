@@ -33,7 +33,10 @@ export function Candidates() {
   return (
     <>
       <div className="heading">
-        <h1>Ứng viên</h1>
+        <div>
+          <h1>Kho ứng viên</h1>
+          <p className="subtitle">Quản lý toàn bộ CV đã tải lên, tìm kiếm theo kỹ năng/vai trò và xem chi tiết bằng chứng đã ẩn danh PII.</p>
+        </div>
         <label className="button">Tải CV lên<input type="file" accept="application/pdf" multiple hidden onChange={upload} disabled={busy} /></label>
       </div>
       <form className="card row" onSubmit={search}>

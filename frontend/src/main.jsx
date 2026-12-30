@@ -19,10 +19,19 @@ function PublicLayout() {
         <Link to="/" className="brand">{company.name}</Link>
         <nav>
           <NavLink to="/jobs">Vị trí tuyển dụng</NavLink>
-          <NavLink to="/hr/login" className="quiet">Dành cho HR</NavLink>
+          <NavLink to="/hr/login" className="quiet">Cổng HR</NavLink>
         </nav>
       </header>
       <main className="page"><Outlet /></main>
+      <footer className="footer">
+        <div className="footer-inner">
+          <span>{company.name} — Tuyển dụng minh bạch dựa trên năng lực thực tế.</span>
+          <div className="row">
+            <Link to="/jobs">Vị trí đang mở</Link>
+            <Link to="/hr/login" className="quiet">Đăng nhập HR</Link>
+          </div>
+        </div>
+      </footer>
     </>
   );
 }
@@ -35,14 +44,20 @@ function HrLayout() {
   return (
     <div className="shell">
       <aside>
-        <Link to="/hr/dashboard" className="brand">Cổng HR</Link>
+        <Link to="/hr/dashboard" className="brand">
+          {company.name}
+          <span className="brand-sub">Cổng sàng lọc CV</span>
+        </Link>
         <NavLink to="/hr/dashboard">Tổng quan</NavLink>
-        <NavLink to="/hr/jobs">Vị trí</NavLink>
-        <NavLink to="/hr/candidates">Ứng viên</NavLink>
-        <NavLink to="/hr/assistant">Trợ lý</NavLink>
-        {user.role === "admin" && <NavLink to="/hr/team">Đội ngũ</NavLink>}
+        <NavLink to="/hr/jobs">Vị trí tuyển dụng</NavLink>
+        <NavLink to="/hr/candidates">Kho ứng viên</NavLink>
+        <NavLink to="/hr/assistant">Trợ lý tuyển dụng</NavLink>
+        {user.role === "admin" && <NavLink to="/hr/team">Đội ngũ HR</NavLink>}
         <div className="spacer" />
-        <span className="muted">{user.username}</span>
+        <div className="user-pill">
+          <b>{user.username}</b><br />
+          <span className="muted">{user.role === "admin" ? "Quản trị viên" : "Chuyên viên HR"}</span>
+        </div>
         <button className="ghost" onClick={logout}>Đăng xuất</button>
       </aside>
       <main className="page"><Outlet /></main>
