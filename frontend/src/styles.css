@@ -101,6 +101,7 @@ aside > a.active { background: var(--accent-soft); color: var(--accent); font-we
 
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row.end { align-items: flex-end; }
 .row > input { flex: 1; min-width: 200px; }
 .heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .narrow { max-width: 440px; margin: 36px auto; }

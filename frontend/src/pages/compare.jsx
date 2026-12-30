@@ -47,7 +47,7 @@ export default function ComparePage() {
           }
           return (
             <section className="card stack">
-              <div className="row">
+              <div className="row end">
                 <label>Vị trí tuyển dụng
                   <select value={jdId} onChange={(e) => changeJd(e.target.value)}>
                     {jobList.map((j) => (
