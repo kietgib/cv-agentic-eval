@@ -3,6 +3,97 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { date, Loading, Notice, Score, useAction, useLoad } from "../ui";
 
+function RingKpi({ value, display, label, sublabel, color = "#0f6b5c" }) {
+  const pct = Math.max(0, Math.min(100, Number(value) || 0));
+  const r = 23;
+  const c = 2 * Math.PI * r;
+  const offset = c - (pct / 100) * c;
+  return (
+    <div className="card kpi-card">
+      <svg className="kpi-ring" viewBox="0 0 58 58" aria-hidden="true">
+        <circle cx="29" cy="29" r={r} fill="none" stroke="#e8eeec" strokeWidth="6" />
+        <circle
+          cx="29"
+          cy="29"
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={offset}
+          transform="rotate(-90 29 29)"
+        />
+      </svg>
+      <div className="kpi-meta">
+        <b>{display}</b>
+        <span>{label}</span>
+        {sublabel && <small className="muted">{sublabel}</small>}
+      </div>
+    </div>
+  );
+}
+
+function BandDonut({ bands, total }) {
+  const segments = [
+    { key: "shortlist", label: "Nổi bật (75+)", value: bands.shortlist || 0, color: "#1c6a37" },
+    { key: "borderline", label: "Cân nhắc (50–74)", value: bands.borderline || 0, color: "#d9822b" },
+    { key: "below_threshold", label: "Chưa đạt (<50)", value: bands.below_threshold || 0, color: "#c0392b" },
+  ];
+  const r = 54;
+  const c = 2 * Math.PI * r;
+  let acc = 0;
+
+  return (
+    <div className="donut-row">
+      <svg className="donut-svg" viewBox="0 0 140 140" role="img" aria-label="Phân bố nhóm điểm">
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#edf1f0" strokeWidth="18" />
+        {total > 0 &&
+          segments.map((seg) => {
+            if (!seg.value) return null;
+            const dash = (seg.value / total) * c;
+            const offset = c - acc;
+            acc += dash;
+            return (
+              <circle
+                key={seg.key}
+                cx="70"
+                cy="70"
+                r={r}
+                fill="none"
+                stroke={seg.color}
+                strokeWidth="18"
+                strokeDasharray={`${dash} ${c - dash}`}
+                strokeDashoffset={offset}
+                transform="rotate(-90 70 70)"
+              />
+            );
+          })}
+        <text x="70" y="67" textAnchor="middle" fontSize="22" fontWeight="700" fill="#17202a">
+          {total}
+        </text>
+        <text x="70" y="85" textAnchor="middle" fontSize="11" fill="#5c6773">
+          hồ sơ
+        </text>
+      </svg>
+      <div className="legend">
+        {segments.map((seg) => {
+          const pct = total ? Math.round((seg.value / total) * 100) : 0;
+          return (
+            <div className="legend-item" key={seg.key}>
+              <span>
+                <i className="dot" style={{ background: seg.color }} />
+                {seg.label}
+              </span>
+              <b>{seg.value} ({pct}%)</b>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function HrFeedbackLoop({ onDone }) {
   const jobs = useLoad(() => api("/jds"));
   const [jdId, setJdId] = useState("");
@@ -149,7 +240,7 @@ export default function EvalPage() {
         <div>
           <h1>Đánh giá hiệu quả hệ thống</h1>
           <p className="subtitle">
-            Theo dõi chất lượng xử lý CV, độ chính xác &amp; bằng chứng của LLM, hiệu năng Trợ lý AI và phản hồi thực tế từ HR.
+            Bảng điều khiển trực quan theo dõi pipeline xử lý CV, độ chính xác LLM, hiệu năng Trợ lý AI và phản hồi HR.
           </p>
         </div>
         <div className="row">
@@ -202,166 +293,180 @@ export default function EvalPage() {
       )}
 
       <Loading state={summary}>
-        {({ ingestion, llm_scoring, agent, hr_feedback }) => (
-          <>
-            <div className="grid four">
-              <div className="card tile">
-                <b>{ingestion.parse_success_rate}%</b>
-                <span>Tỷ lệ parse CV ({ingestion.parsed}/{ingestion.total_cvs})</span>
-              </div>
-              <div className="card tile">
-                <b>{llm_scoring.grounding_rate}%</b>
-                <span>Bằng chứng LLM xác minh ({llm_scoring.total_criteria_evaluated} tiêu chí)</span>
-              </div>
-              <div className="card tile">
-                <b>{agent.completion_rate}%</b>
-                <span>Trợ lý hoàn thành ({agent.hallucination_free_rate}% không bịa ID)</span>
-              </div>
-              <div className="card tile">
-                <b>{hr_feedback.total ? `${hr_feedback.agreement_rate}%` : "—"}</b>
-                <span>Độ đồng thuận HR ({hr_feedback.total} phản hồi)</span>
-              </div>
-            </div>
-
-            <section className="card stack">
-              <div className="heading">
-                <h2>Đánh giá LLM chấm điểm CV</h2>
-                <div className="row">
-                  <span className="badge shortlist">Nổi bật: {llm_scoring.bands.shortlist}</span>
-                  <span className="badge borderline">Cân nhắc: {llm_scoring.bands.borderline}</span>
-                  <span className="badge below_threshold">Chưa đạt: {llm_scoring.bands.below_threshold}</span>
-                </div>
-              </div>
-              <div className="grid three">
-                <div>
-                  <span className="muted">Tổng lượt chấm</span>
-                  <h3>{llm_scoring.total_scored} hồ sơ</h3>
-                </div>
-                <div>
-                  <span className="muted">Điểm trung bình</span>
-                  <h3>{llm_scoring.avg_score} / 100</h3>
-                </div>
-                <div>
-                  <span className="muted">Tỷ lệ qua vòng lọc cứng</span>
-                  <h3>{llm_scoring.hard_filter_pass_rate}%</h3>
-                </div>
-              </div>
-              {llm_scoring.by_model_prompt.length > 0 ? (
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Model LLM</th>
-                        <th>Prompt Version</th>
-                        <th>Số CV đã chấm</th>
-                        <th>Điểm TB</th>
-                        <th>Qua lọc cứng</th>
-                        <th>Grounding Rate</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {llm_scoring.by_model_prompt.map((row) => (
-                        <tr key={`${row.model_id}-${row.prompt_version}`}>
-                          <td><b>{row.model_id}</b></td>
-                          <td><code>{row.prompt_version}</code></td>
-                          <td>{row.count}</td>
-                          <td>{row.avg_score}</td>
-                          <td>{row.hard_filter_pass_rate}%</td>
-                          <td>{row.grounding_rate}%</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="muted">Chưa có dữ liệu chấm điểm LLM.</p>
-              )}
-            </section>
-
-            <section className="card stack">
-              <h2>Đánh giá Trợ lý tuyển dụng &amp; Gọi công cụ (Agent)</h2>
+        {({ ingestion, llm_scoring, agent, hr_feedback }) => {
+          const maxToolCalls = Math.max(1, ...agent.top_tools.map((t) => t.calls));
+          const pipelineSegments = [
+            { label: "Đã phân tích", count: ingestion.parsed, color: "#1c6a37" },
+            { label: "Cần OCR (scan)", count: ingestion.needs_ocr, color: "#d9822b" },
+            { label: "Lỗi phân tích", count: ingestion.failed, color: "#c0392b" },
+            { label: "Cần duyệt PII", count: ingestion.needs_review, color: "#6c5ce7" },
+            { label: "Đang chờ", count: ingestion.pending, color: "#95a5a6" },
+          ];
+          return (
+            <>
               <div className="grid four">
-                <div>
-                  <span className="muted">Tổng lượt chạy</span>
-                  <h3>{agent.total_runs} ({agent.completed} xong / {agent.error} lỗi)</h3>
-                </div>
-                <div>
-                  <span className="muted">Độ trễ trung bình</span>
-                  <h3>{agent.avg_duration_ms} ms</h3>
-                </div>
-                <div>
-                  <span className="muted">Token TB / Tổng token</span>
-                  <h3>{agent.avg_tokens_per_run.toLocaleString("vi-VN")} / {agent.total_tokens.toLocaleString("vi-VN")}</h3>
-                </div>
-                <div>
-                  <span className="muted">Tool thành công</span>
-                  <h3>{agent.tool_success_rate}% ({agent.tool_calls_total} lượt)</h3>
-                </div>
+                <RingKpi
+                  value={ingestion.parse_success_rate}
+                  display={`${ingestion.parse_success_rate}%`}
+                  label="Tỷ lệ parse CV"
+                  sublabel={`${ingestion.parsed}/${ingestion.total_cvs} hồ sơ`}
+                />
+                <RingKpi
+                  value={llm_scoring.grounding_rate}
+                  display={`${llm_scoring.grounding_rate}%`}
+                  label="Bằng chứng LLM xác minh"
+                  sublabel={`${llm_scoring.total_criteria_evaluated} tiêu chí`}
+                  color="#1c6a37"
+                />
+                <RingKpi
+                  value={agent.completion_rate}
+                  display={`${agent.completion_rate}%`}
+                  label="Trợ lý hoàn thành"
+                  sublabel={`${agent.hallucination_free_rate}% không bịa ID`}
+                />
+                <RingKpi
+                  value={hr_feedback.agreement_rate}
+                  display={hr_feedback.total ? `${hr_feedback.agreement_rate}%` : "—"}
+                  label="Độ đồng thuận HR"
+                  sublabel={`${hr_feedback.total} phản hồi`}
+                  color="#d9822b"
+                />
               </div>
-              {agent.top_tools.length > 0 ? (
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Tên công cụ (Tool)</th>
-                        <th>Số lần gọi</th>
-                        <th>Thành công</th>
-                        <th>Tỷ lệ thành công</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+
+              <div className="grid">
+                <section className="card stack">
+                  <div className="heading">
+                    <h2>Phân bố điểm LLM</h2>
+                    <span className="muted">TB: <b>{llm_scoring.avg_score}/100</b> · Qua lọc cứng: <b>{llm_scoring.hard_filter_pass_rate}%</b></span>
+                  </div>
+                  <BandDonut bands={llm_scoring.bands} total={llm_scoring.total_scored} />
+                  {llm_scoring.by_model_prompt.length > 0 && (
+                    <div className="scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Model / Prompt</th>
+                            <th>Lượt</th>
+                            <th>Điểm TB</th>
+                            <th>Grounding</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {llm_scoring.by_model_prompt.map((row) => (
+                            <tr key={`${row.model_id}-${row.prompt_version}`}>
+                              <td><b>{row.model_id}</b><br /><small className="muted">{row.prompt_version}</small></td>
+                              <td>{row.count}</td>
+                              <td>{row.avg_score}</td>
+                              <td>{row.grounding_rate}%</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+
+                <section className="card stack">
+                  <div className="heading">
+                    <h2>Tần suất &amp; Hiệu quả Tool của Trợ lý</h2>
+                    <span className="muted">{agent.total_runs} lượt · {agent.avg_duration_ms} ms/lượt</span>
+                  </div>
+                  {agent.top_tools.length > 0 ? (
+                    <div className="hbar-list">
                       {agent.top_tools.map((t) => (
-                        <tr key={t.tool}>
-                          <td><code>{t.tool}</code></td>
-                          <td>{t.calls}</td>
-                          <td>{t.ok}</td>
-                          <td>{t.success_rate}%</td>
-                        </tr>
+                        <div className="hbar-item" key={t.tool}>
+                          <div className="hbar-head">
+                            <code>{t.tool}</code>
+                            <span className="muted">{t.calls} lượt ({t.success_rate}% đạt)</span>
+                          </div>
+                          <div className="hbar-track">
+                            <div className="hbar-fill" style={{ width: `${(t.calls / maxToolCalls) * 100}%` }} />
+                          </div>
+                        </div>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="muted">Chưa có dữ liệu gọi công cụ từ trợ lý.</p>
-              )}
-            </section>
+                    </div>
+                  ) : (
+                    <p className="muted">Chưa có dữ liệu gọi công cụ từ trợ lý.</p>
+                  )}
+                  <p className="muted">
+                    Tổng token: <b>{agent.total_tokens.toLocaleString("vi-VN")}</b> · TB {agent.avg_tokens_per_run.toLocaleString("vi-VN")} token/lượt · Tool thành công <b>{agent.tool_success_rate}%</b>
+                  </p>
+                </section>
+              </div>
 
-            <div className="grid">
-              <section className="card stack">
-                <h2>Pipeline xử lý &amp; Vector Embedding</h2>
-                <table>
-                  <tbody>
-                    <tr><td>Đã phân tích (parsed)</td><td><b>{ingestion.parsed}</b></td></tr>
-                    <tr><td>Độ phủ Vector Embedding</td><td><b>{ingestion.embedding_coverage_rate}%</b> ({ingestion.embedded}/{ingestion.parsed})</td></tr>
-                    <tr><td>Cần OCR (PDF scan)</td><td><b>{ingestion.needs_ocr}</b></td></tr>
-                    <tr><td>Lỗi phân tích (failed)</td><td><b>{ingestion.failed}</b></td></tr>
-                    <tr><td>Cần duyệt PII (needs_review)</td><td><b>{ingestion.needs_review}</b></td></tr>
-                  </tbody>
-                </table>
-              </section>
-
-              <section className="card stack">
-                <h2>Phản hồi thực tế từ HR (Human Alignment)</h2>
-                <p className="muted">
-                  Đánh giá đúng: <b>{hr_feedback.good_match}</b> · Báo chưa chuẩn: <b>{hr_feedback.bad_match}</b>
-                </p>
-                {hr_feedback.recent_bad_notes.length > 0 ? (
-                  <ul>
-                    {hr_feedback.recent_bad_notes.map((item, idx) => (
-                      <li key={idx}>
-                        <small className="muted">{date(item.created_at)}:</small> {item.note || "(Không có ghi chú)"}
-                      </li>
+              <div className="grid">
+                <section className="card stack">
+                  <div className="heading">
+                    <h2>Pipeline xử lý &amp; Embedding</h2>
+                    <span className="muted">Vector coverage: <b>{ingestion.embedding_coverage_rate}%</b></span>
+                  </div>
+                  <div className="stacked-bar" aria-label="Tỷ lệ trạng thái CV">
+                    {ingestion.total_cvs > 0 &&
+                      pipelineSegments.map((seg) =>
+                        seg.count ? (
+                          <div
+                            key={seg.label}
+                            className="stacked-seg"
+                            title={`${seg.label}: ${seg.count}`}
+                            style={{ width: `${(seg.count / ingestion.total_cvs) * 100}%`, background: seg.color }}
+                          />
+                        ) : null,
+                      )}
+                  </div>
+                  <div className="hbar-list">
+                    {pipelineSegments.map((seg) => (
+                      <div className="legend-item" key={seg.label}>
+                        <span>
+                          <i className="dot" style={{ background: seg.color }} />
+                          {seg.label}
+                        </span>
+                        <b>{seg.count}</b>
+                      </div>
                     ))}
-                  </ul>
-                ) : (
-                  <p className="muted">Chưa có phản hồi báo sai nào từ HR.</p>
-                )}
-              </section>
-            </div>
+                  </div>
+                </section>
 
-            <HrFeedbackLoop onDone={summary.reload} />
-          </>
-        )}
+                <section className="card stack">
+                  <div className="heading">
+                    <h2>Phản hồi thực tế từ HR</h2>
+                    <span className="muted">Đúng: <b>{hr_feedback.good_match}</b> · Báo sai: <b>{hr_feedback.bad_match}</b></span>
+                  </div>
+                  <div className="stacked-bar">
+                    {hr_feedback.total > 0 && (
+                      <>
+                        {hr_feedback.good_match > 0 && (
+                          <div
+                            className="stacked-seg"
+                            style={{ width: `${(hr_feedback.good_match / hr_feedback.total) * 100}%`, background: "#1c6a37" }}
+                          />
+                        )}
+                        {hr_feedback.bad_match > 0 && (
+                          <div
+                            className="stacked-seg"
+                            style={{ width: `${(hr_feedback.bad_match / hr_feedback.total) * 100}%`, background: "#c0392b" }}
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
+                  {hr_feedback.recent_bad_notes.length > 0 ? (
+                    <ul>
+                      {hr_feedback.recent_bad_notes.map((item, idx) => (
+                        <li key={idx}>
+                          <small className="muted">{date(item.created_at)}:</small> {item.note || "(Không có ghi chú)"}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="muted">Chưa có phản hồi báo sai nào từ HR.</p>
+                  )}
+                </section>
+              </div>
+
+              <HrFeedbackLoop onDone={summary.reload} />
+            </>
+          );
+        }}
       </Loading>
     </>
   );
