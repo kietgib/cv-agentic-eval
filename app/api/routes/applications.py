@@ -2,11 +2,12 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.dependencies import require_hr_user
 from app.repositories import application_repository, cv_repository, jd_repository
 from app.schemas.jobs import ApplicationStatusUpdate
+from app.services.comparison import compare_top_candidates
 
 router = APIRouter(dependencies=[Depends(require_hr_user)])
 
@@ -17,6 +18,15 @@ def list_applications(jd_id: str) -> list[dict]:
     if not found:
         raise HTTPException(status_code=404, detail="Không tìm thấy vị trí")
     return application_repository.list_for_job(found[0])
+
+
+@router.get("/jds/{jd_id}/compare")
+def compare_applications(
+    jd_id: str,
+    top_n: int = Query(default=5, ge=2, le=10),
+    min_score: float = Query(default=0.0, ge=0.0, le=100.0),
+) -> dict:
+    return compare_top_candidates(jd_id, top_n=top_n, min_score=min_score)
 
 
 @router.patch("/applications/{application_id}")

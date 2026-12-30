@@ -259,3 +259,62 @@ def test_clean_plain_text_converts_markdown_tables_to_readable_lines():
     cleaned = loop._clean_plain_text(raw)
     assert "|" not in cleaned and "---" not in cleaned and "**" not in cleaned
     assert "- 2d5fb005: Điểm: 82.0, Nhóm: shortlist" in cleaned
+
+
+def test_compare_top_candidates_service(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.services import comparison
+
+    cv1, cv2, cv3 = uuid4(), uuid4(), uuid4()
+    fake_jd = SimpleNamespace(
+        jd_id="backend_01",
+        title="Backend Engineer",
+        rubric=[
+            SimpleNamespace(criterion_id="py", name="Python", weight=70),
+            SimpleNamespace(criterion_id="db", name="SQL", weight=30),
+        ],
+    )
+    monkeypatch.setattr(comparison.jd_repository, "get", lambda _id: ("jd-uuid", fake_jd))
+    monkeypatch.setattr(
+        comparison.application_repository,
+        "list_for_job",
+        lambda _jd: [
+            {
+                "id": uuid4(), "cv_id": cv2, "full_name": "Ung vien B", "status": "new",
+                "total_score": 76.0, "band": "shortlist", "hard_filter_passed": True,
+                "criterion_scores": [
+                    {"criterion_id": "py", "raw_score": 7, "weighted_score": 49, "evidence_snippet": "2y Python"},
+                    {"criterion_id": "db", "raw_score": 9, "weighted_score": 27, "evidence_snippet": "4y SQL"},
+                ],
+                "gaps": [],
+            },
+            {
+                "id": uuid4(), "cv_id": cv1, "full_name": "Ung vien A", "status": "shortlisted",
+                "total_score": 88.0, "band": "shortlist", "hard_filter_passed": True,
+                "criterion_scores": [
+                    {"criterion_id": "py", "raw_score": 10, "weighted_score": 70, "evidence_snippet": "5y Python"},
+                    {"criterion_id": "db", "raw_score": 6, "weighted_score": 18, "evidence_snippet": "1y SQL"},
+                ],
+                "gaps": ["Can them SQL"],
+            },
+            {
+                "id": uuid4(), "cv_id": cv3, "full_name": "Ung vien C", "status": "new",
+                "total_score": 40.0, "band": "below_threshold", "hard_filter_passed": True,
+                "criterion_scores": [], "gaps": ["Yeu"],
+            },
+        ],
+    )
+    monkeypatch.setattr(
+        comparison.cv_repository,
+        "get_profile",
+        lambda cid: {"years_experience": 5.0 if cid == cv1 else 3.0, "location": "HCMC", "skills": ["Python"]},
+    )
+
+    res = comparison.compare_top_candidates("backend_01", top_n=5, min_score=50.0)
+    assert res["total_scored"] == 2
+    assert [c["cv_id"] for c in res["candidates"]] == [cv1, cv2]
+    assert res["candidates"][0]["rank"] == 1
+    assert res["candidates"][0]["best_in_criteria"] == ["Python"]
+    assert res["candidates"][1]["delta_from_top"] == -12.0
+    assert res["candidates"][1]["best_in_criteria"] == ["SQL"]
