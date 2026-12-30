@@ -327,3 +327,70 @@ def test_evaluation_self_checks_pass():
     assert res["total"] == 5
     assert res["passed"] == 5
     assert res["pass_rate"] == 100.0
+
+
+def test_rescreen_with_hr_feedback(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.services import evaluation
+    from contracts.schemas import CriterionScore
+
+    cv_id = uuid4()
+    fake_jd = SimpleNamespace(
+        jd_id="backend_01",
+        title="Backend",
+        location="Remote",
+        work_mode="remote",
+        min_years_exp=1.0,
+        must_have_skills=["Python"],
+        rubric=[SimpleNamespace(criterion_id="py", name="Python", weight=100)],
+    )
+    saved = {}
+    monkeypatch.setattr(evaluation.jd_repository, "get", lambda _id: ("jd-uuid", fake_jd))
+    monkeypatch.setattr(
+        evaluation.cv_repository,
+        "get_for_screening",
+        lambda _ids, _lim: [
+            {
+                "id": cv_id,
+                "parse_status": "parsed",
+                "years_experience": 3.0,
+                "location": "Remote",
+                "skills": ["Python", "FastAPI"],
+                "masked_text": "Built FastAPI services with Python for 3 years.",
+                "parsed_json": {},
+            }
+        ],
+    )
+    monkeypatch.setattr(evaluation.feedback_repository, "add", lambda *_args: uuid4())
+    monkeypatch.setattr(evaluation.score_repository, "find_latest", lambda *_args: {"total_score": 60.0})
+    monkeypatch.setattr(
+        evaluation,
+        "score_cv",
+        lambda _jd, _text, hr_note=None: (
+            [
+                CriterionScore(
+                    criterion_id="py",
+                    raw_score=8.5,
+                    weighted_score=85.0,
+                    evidence_snippet="Built FastAPI services with Python for 3 years.",
+                    grounding_verified=True,
+                )
+            ],
+            [],
+            85.0 if hr_note else 60.0,
+        ),
+    )
+    monkeypatch.setattr(
+        evaluation.score_repository,
+        "save",
+        lambda _jd, result: saved.update({"score": result.total_score}),
+    )
+
+    out = evaluation.rescreen_with_hr_feedback(
+        "backend_01", cv_id, "bad_match", "Kiem tra ky kinh nghiem FastAPI trong du an."
+    )
+    assert out["previous_score"] == 60.0
+    assert out["new_score"] == 85.0
+    assert out["band"] == "shortlist"
+    assert saved["score"] == 85.0

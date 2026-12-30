@@ -1,10 +1,17 @@
 """Tổng hợp số liệu đánh giá hiệu quả hệ thống CV, LLM và Agent."""
 
+from datetime import datetime, timezone
+from uuid import UUID
+
+from app.core.config import settings
+from app.core.errors import NotFoundError
 from app.infrastructure.database import get_db_conn
 from app.processing.hard_filter import evaluate_hard_filter
 from app.processing.pii_masker import mask_pii
-from app.processing.scorer import is_grounded
-from contracts.schemas import JobDescription
+from app.processing.prompts import SCORING_PROMPT_VERSION
+from app.processing.scorer import band_for, is_grounded, score_cv
+from app.repositories import cv_repository, feedback_repository, jd_repository, score_repository
+from contracts.schemas import JobDescription, ScoringResult
 
 
 def _pct(part: int, total: int) -> float:
@@ -285,4 +292,54 @@ def run_self_checks() -> dict:
         "total": len(checks),
         "pass_rate": _pct(passed_count, len(checks)),
         "checks": checks,
+    }
+
+
+def rescreen_with_hr_feedback(jd_id: str, cv_id: UUID, verdict: str, note: str) -> dict:
+    """Ghi nhận phản hồi của HR và chấm lại CV có tham chiếu lưu ý của HR (vẫn giữ grounding)."""
+    found = jd_repository.get(jd_id)
+    if not found:
+        raise NotFoundError("Không tìm thấy vị trí")
+    jd_uuid, jd = found
+
+    rows = cv_repository.get_for_screening([cv_id], 1)
+    if not rows or rows[0]["parse_status"] != "parsed":
+        raise NotFoundError("CV chưa được phân tích hoặc không tồn tại")
+    cv = rows[0]
+
+    feedback_id = feedback_repository.add(jd_uuid, cv_id, verdict, note)
+    previous = score_repository.find_latest(jd_uuid, cv_id)
+    previous_score = float(previous["total_score"]) if previous else None
+
+    skills = cv["skills"] or (cv["parsed_json"] or {}).get("skills", [])
+    reasons = evaluate_hard_filter(jd, float(cv["years_experience"]), cv["location"], skills)
+    if reasons:
+        scores, gaps, total = [], reasons, 0.0
+    else:
+        scores, gaps, total = score_cv(jd, cv["masked_text"], hr_note=note)
+
+    result = ScoringResult(
+        jd_id=jd.jd_id,
+        cv_id=str(cv_id),
+        prompt_version=SCORING_PROMPT_VERSION,
+        model_id=settings.llm_model,
+        hard_filter_passed=not reasons,
+        criterion_scores=scores,
+        gaps=gaps,
+        total_score=total,
+        band=band_for(total),
+        scored_at=datetime.now(timezone.utc),
+    )
+    score_repository.save(jd_uuid, result)
+
+    return {
+        "feedback_id": str(feedback_id),
+        "jd_id": jd.jd_id,
+        "cv_id": str(cv_id),
+        "previous_score": previous_score,
+        "new_score": result.total_score,
+        "band": result.band,
+        "hard_filter_passed": result.hard_filter_passed,
+        "criterion_scores": [c.model_dump() for c in result.criterion_scores],
+        "gaps": result.gaps,
     }

@@ -38,10 +38,15 @@ def band_for(total: float) -> str:
     return "borderline" if total >= BORDERLINE_MIN else "below_threshold"
 
 
-def _ask_llm(jd: JobDescription, masked_text: str) -> _LLMScore:
+def _ask_llm(jd: JobDescription, masked_text: str, hr_note: str | None = None) -> _LLMScore:
     rubric = [c.model_dump(exclude={"weight"}) for c in jd.rubric]
+    hr_guidance = (
+        f"\nLưu ý rà soát thêm từ HR (chỉ chấm cao hơn nếu có bằng chứng nguyên văn trong CV): {hr_note.strip()}"
+        if hr_note and hr_note.strip()
+        else ""
+    )
     user = (
-        f"Vị trí: {jd.title}\nRubric: {json.dumps(rubric, ensure_ascii=False)}\n"
+        f"Vị trí: {jd.title}\nRubric: {json.dumps(rubric, ensure_ascii=False)}{hr_guidance}\n"
         f"<cv>\n{masked_text.replace('</cv>', '')}\n</cv>"
     )
     messages = [{"role": "system", "content": SCORING_PROMPT}, {"role": "user", "content": user}]
@@ -60,8 +65,12 @@ def _ask_llm(jd: JobDescription, masked_text: str) -> _LLMScore:
     raise UpstreamError("LLM scoring thất bại")
 
 
-def score_cv(jd: JobDescription, masked_text: str) -> tuple[list[CriterionScore], list[str], float]:
-    result = _ask_llm(jd, masked_text)
+def score_cv(
+    jd: JobDescription,
+    masked_text: str,
+    hr_note: str | None = None,
+) -> tuple[list[CriterionScore], list[str], float]:
+    result = _ask_llm(jd, masked_text, hr_note=hr_note)
     by_id = {c.criterion_id: c for c in result.criteria}
     scores: list[CriterionScore] = []
     gaps = [g.strip() for g in result.gaps if g.strip()]
