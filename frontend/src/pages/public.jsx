@@ -3,7 +3,11 @@ import { Link, useParams } from "react-router-dom";
 
 import { api } from "../api";
 import { company } from "../company";
+import { ChatIcon, CodeIcon, SearchIcon, ShieldCheckIcon, SparkIcon, UploadIcon } from "../components/Icons";
 import { Loading, Notice, useAction, useLoad, WORK_MODES } from "../ui";
+
+const HIGHLIGHT_ICONS = [ShieldCheckIcon, CodeIcon, SparkIcon];
+const PROCESS_ICONS = [UploadIcon, SearchIcon, ChatIcon];
 
 const JobCard = ({ job }) => (
   <Link to={`/jobs/${job.jd_id}`} className="card job">
@@ -30,16 +34,44 @@ export function Home() {
         <img className="hero-img" src="/images/hero-recruitment.jpg" alt="Đội ngũ tuyển dụng và ứng viên tại HireGuard Talent" />
       </section>
       <section className="grid three">
-        {company.highlights.map(([title, text]) => (
-          <div className="card" key={title}><h3>{title}</h3><p className="muted">{text}</p></div>
-        ))}
+        {company.highlights.map(([title, text], idx) => {
+          const IconComp = HIGHLIGHT_ICONS[idx % HIGHLIGHT_ICONS.length];
+          return (
+            <div className="card" key={title}>
+              <div className="icon-badge"><IconComp /></div>
+              <h3>{title}</h3>
+              <p className="muted">{text}</p>
+            </div>
+          );
+        })}
       </section>
       <section id="quy-trinh" className="card">
         <h2>Quy trình ứng tuyển minh bạch</h2>
         <p className="subtitle">Mọi hồ sơ được xem xét công bằng dựa trên kinh nghiệm thực tế và kỹ năng phù hợp với vị trí.</p>
         <div className="grid three">
-          {(company.process || []).map(([step, desc]) => (
-            <div key={step}><h3>{step}</h3><p className="muted">{desc}</p></div>
+          {(company.process || []).map(([step, desc], idx) => {
+            const StepIcon = PROCESS_ICONS[idx % PROCESS_ICONS.length];
+            return (
+              <div key={step}>
+                <div className="icon-badge"><StepIcon /></div>
+                <h3>{step}</h3>
+                <p className="muted">{desc}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      <section className="trust-strip">
+        <div className="heading">
+          <h2>Cam kết bảo mật &amp; công bằng</h2>
+          <Link to="/policy">Xem chính sách chi tiết →</Link>
+        </div>
+        <div className="grid three">
+          {(company.trust || []).map(([title, desc]) => (
+            <div key={title}>
+              <h3>{title}</h3>
+              <p className="muted">{desc}</p>
+            </div>
           ))}
         </div>
       </section>
@@ -139,5 +171,32 @@ export function PublicJob() {
         </div>
       )}
     </Loading>
+  );
+}
+
+export function PolicyPage() {
+  return (
+    <div className="stack">
+      <div>
+        <Link to="/">← Trang chủ</Link>
+        <h1>Chính sách bảo mật &amp; Cam kết tuyển dụng</h1>
+        <p className="subtitle">
+          Thông tin về cách {company.name} xử lý dữ liệu cá nhân, ẩn danh PII và đảm bảo công bằng khi sàng lọc hồ sơ.
+        </p>
+      </div>
+      {company.policies.map((item) => (
+        <section className="card" key={item.title}>
+          <h2>{item.title}</h2>
+          <p className="muted">{item.body}</p>
+        </section>
+      ))}
+      <section className="card">
+        <h2>Liên hệ phụ trách dữ liệu</h2>
+        <p className="muted">
+          {company.contact.address} · Email:{" "}
+          <a href={`mailto:${company.contact.email}`}>{company.contact.email}</a> · Hotline: {company.contact.phone}
+        </p>
+      </section>
+    </div>
   );
 }

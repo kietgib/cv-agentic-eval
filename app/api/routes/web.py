@@ -21,9 +21,16 @@ def _index():
     return FileResponse(index) if index.is_file() else HTMLResponse(NOT_BUILT, status_code=503)
 
 
+@router.get("/favicon.svg")
+def favicon():
+    icon = DIST / "favicon.svg"
+    return FileResponse(icon, media_type="image/svg+xml") if icon.is_file() else HTMLResponse("", status_code=404)
+
+
 @router.get("/")
 @router.get("/jobs")
 @router.get("/jobs/{path:path}")
+@router.get("/policy")
 @router.get("/hr")
 @router.get("/hr/{path:path}")
 def spa(path: str = ""):
