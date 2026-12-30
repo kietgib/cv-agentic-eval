@@ -106,11 +106,10 @@ aside > a.active { background: var(--accent-soft); color: var(--accent); font-we
 .heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .narrow { max-width: 440px; margin: 36px auto; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 16px; }
 .grid.three { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .grid.four { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .grid .card { margin: 0; }
-.grid.four, .grid.three { margin-bottom: 18px; }
 
 .hero-card {
   background: linear-gradient(135deg, #ffffff 0%, #eef7f4 100%);
