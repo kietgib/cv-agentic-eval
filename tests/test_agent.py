@@ -318,3 +318,12 @@ def test_compare_top_candidates_service(monkeypatch):
     assert res["candidates"][0]["best_in_criteria"] == ["Python"]
     assert res["candidates"][1]["delta_from_top"] == -12.0
     assert res["candidates"][1]["best_in_criteria"] == ["SQL"]
+
+
+def test_evaluation_self_checks_pass():
+    from app.services.evaluation import run_self_checks
+
+    res = run_self_checks()
+    assert res["total"] == 5
+    assert res["passed"] == 5
+    assert res["pass_rate"] == 100.0

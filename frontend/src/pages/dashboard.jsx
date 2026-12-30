@@ -65,7 +65,7 @@ export default function Dashboard() {
                         <td><span className={"badge " + j.status}>{JOB_STATUS[j.status]}</span></td>
                         <td>{j.applications}</td><td>{j.scored}</td>
                         <td>{j.avg_score ?? "—"}</td><td>{j.shortlist} / {j.borderline} / {j.below_threshold}</td>
-                        <td><Link to={`/hr/compare?jd=${j.jd_id}`} className="button ghost">So sánh</Link></td>
+                        <td><Link to={`/hr/jobs/${j.jd_id}`} className="button ghost">Chấm điểm &amp; So sánh</Link></td>
                       </tr>
                     ))}
                   </tbody>

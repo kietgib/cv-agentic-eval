@@ -8,6 +8,7 @@ import { Login, Register } from "./pages/auth";
 import { CandidateDetail, Candidates } from "./pages/candidates";
 import ComparePage from "./pages/compare";
 import Dashboard from "./pages/dashboard";
+import EvalPage from "./pages/eval";
 import { JobDetail, JobList } from "./pages/jobs";
 import { Home, PublicJob, PublicJobs } from "./pages/public";
 import Team from "./pages/team";
@@ -53,6 +54,7 @@ function HrLayout() {
         <NavLink to="/hr/jobs">Vị trí tuyển dụng</NavLink>
         <NavLink to="/hr/candidates">Kho ứng viên</NavLink>
         <NavLink to="/hr/assistant">Trợ lý tuyển dụng</NavLink>
+        <NavLink to="/hr/eval">Đánh giá hệ thống</NavLink>
         {user.role === "admin" && <NavLink to="/hr/team">Đội ngũ HR</NavLink>}
         <div className="spacer" />
         <div className="user-pill">
@@ -85,6 +87,7 @@ createRoot(document.getElementById("root")).render(
         <Route path="candidates/:id" element={<CandidateDetail />} />
         <Route path="compare" element={<ComparePage />} />
         <Route path="assistant" element={<Assistant />} />
+        <Route path="eval" element={<EvalPage />} />
         <Route path="team" element={<Team />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
