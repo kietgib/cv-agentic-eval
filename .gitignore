@@ -1,0 +1,22 @@
+# --- Bí mật ---
+.env
+.env.*
+!.env.example
+.aws/
+samconfig.toml
+
+# --- Dữ liệu và kết quả: chỉ giữ trên máy ---
+cases/
+out/
+baseline.json
+*.pdf
+
+# --- Test: chỉ chạy trên máy ---
+tests/
+
+# --- Sinh tự động ---
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.aws-sam/
