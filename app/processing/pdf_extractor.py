@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import pymupdf
 
+from app.core.errors import InvalidDocumentError
+
 MIN_TEXT_CHARS = 80
 
 
@@ -16,6 +18,14 @@ class PDFExtractionResult:
 
 
 def extract_pdf_text(pdf_bytes: bytes) -> PDFExtractionResult:
+    """File hỏng hoặc đặt mật khẩu thì raise InvalidDocumentError."""
+    try:
+        return _extract(pdf_bytes)
+    except (RuntimeError, ValueError) as exc:  # FileDataError của pymupdf là RuntimeError
+        raise InvalidDocumentError("File PDF bị hỏng hoặc có mật khẩu, không đọc được") from exc
+
+
+def _extract(pdf_bytes: bytes) -> PDFExtractionResult:
     """Trích xuất văn bản giữ cấu trúc khối/dòng, tự bỏ ảnh nhúng (ảnh đại diện)."""
     with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
         page_texts: list[str] = []

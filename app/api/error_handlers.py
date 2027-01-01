@@ -3,12 +3,13 @@
 import logging
 
 import psycopg
+from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
 from app.api.responses import error_response
-from app.core.errors import NotFoundError, UpstreamError
+from app.core.errors import InvalidDocumentError, NotFoundError, UpstreamError
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,11 @@ async def _not_found(request: Request, exc: NotFoundError):
     return error_response(404, str(exc))
 
 
-async def _upstream_error(request: Request, exc: UpstreamError):
+async def _invalid_document(request: Request, exc: InvalidDocumentError):
+    return error_response(400, str(exc))
+
+
+async def _upstream_error(request: Request, exc: Exception):
     logger.error("upstream error path=%s", request.url.path, exc_info=exc)
     return error_response(502, UPSTREAM_MESSAGE)
 
@@ -56,6 +61,9 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(NotFoundError, _not_found)
-    app.add_exception_handler(UpstreamError, _upstream_error)
+    app.add_exception_handler(InvalidDocumentError, _invalid_document)
+    # LLM và object storage (R2) đều là dịch vụ ngoài: trả 502
+    for upstream in (UpstreamError, ClientError, BotoCoreError):
+        app.add_exception_handler(upstream, _upstream_error)
     app.add_exception_handler(psycopg.OperationalError, _database_error)
     # Lỗi không lường trước được bắt ở RequestContextMiddleware

@@ -321,7 +321,7 @@ def test_compare_top_candidates_service(monkeypatch):
 
 
 def test_evaluation_self_checks_pass():
-    from app.services.evaluation import run_self_checks
+    from app.services.self_checks import run_self_checks
 
     res = run_self_checks()
     assert res["total"] == 5
@@ -332,7 +332,7 @@ def test_evaluation_self_checks_pass():
 def test_rescreen_with_hr_feedback(monkeypatch):
     from types import SimpleNamespace
 
-    from app.services import evaluation
+    from app.services import evaluation, screening
     from contracts.schemas import CriterionScore
 
     cv_id = uuid4()
@@ -365,7 +365,7 @@ def test_rescreen_with_hr_feedback(monkeypatch):
     monkeypatch.setattr(evaluation.feedback_repository, "add", lambda *_args: uuid4())
     monkeypatch.setattr(evaluation.score_repository, "find_latest", lambda *_args: {"total_score": 60.0})
     monkeypatch.setattr(
-        evaluation,
+        screening,
         "score_cv",
         lambda _jd, _text, hr_note=None: (
             [

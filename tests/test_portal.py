@@ -16,7 +16,7 @@ def test_password_hash():
 
 
 def publish_job(api) -> str:
-    jd = json.loads(Path("eval/golden_jd.json").read_text(encoding="utf-8"))
+    jd = json.loads(Path("tests/fixtures/golden_jd.json").read_text(encoding="utf-8"))
     assert api.post("/jds", json=jd).status_code == 200
     posting = {"description": "Mô tả", "benefits": "Bảo hiểm", "status": "open"}
     assert api.put(f"/jds/{jd['jd_id']}/posting", json=posting).status_code == 200

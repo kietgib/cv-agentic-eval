@@ -1,4 +1,8 @@
-"""Chạy thử pipeline trên golden PDF (gọi LLM thật). Dùng: uv run python -m scripts.run_ingestion_local [tên]"""
+"""Chạy thử pipeline trên một thư mục PDF (gọi LLM thật).
+
+Dùng: uv run python -m scripts.run_ingestion_local <thư mục> [tên]
+Golden PDF được sinh ở repo Evaluation Harness (cases/golden_pdfs).
+"""
 
 import sys
 import time
@@ -9,8 +13,10 @@ from app.processing.pdf_extractor import extract_pdf_text
 from app.processing.pii_masker import mask_pii
 
 SLEEP_BETWEEN_FILES = 10.0
-filters = [arg.lower() for arg in sys.argv[1:]]
-pdfs = sorted(Path("eval/golden_pdfs").glob("*.pdf"))
+if len(sys.argv) < 2:
+    raise SystemExit(__doc__)
+filters = [arg.lower() for arg in sys.argv[2:]]
+pdfs = sorted(Path(sys.argv[1]).glob("*.pdf"))
 if filters:
     pdfs = [p for p in pdfs if any(f in p.name.lower() for f in filters)]
 

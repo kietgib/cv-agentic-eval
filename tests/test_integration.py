@@ -96,7 +96,7 @@ def test_full_flow(client):
     assert cv["parse_status"] == "parsed"
     assert upload(client, CV_TEXT, pdf)["duplicate"]
 
-    jd = json.loads(Path("eval/golden_jd.json").read_text(encoding="utf-8"))
+    jd = json.loads(Path("tests/fixtures/golden_jd.json").read_text(encoding="utf-8"))
     assert client.post("/jds", json=jd).status_code == 200
 
     body = {"jd_id": jd["jd_id"], "cv_ids": [cv["cv_id"]]}
@@ -128,31 +128,3 @@ def test_scanned_and_leaking_cvs_are_held_back(client, monkeypatch):
     monkeypatch.setattr(cv_parser, "call_chat_completions", lambda _m: json.dumps(leaking))
     assert upload(client, CV_TEXT)["parse_status"] == "needs_review"
     assert client.post("/search", json={"query": "python"}).json()["data"] == []
-
-
-def test_eval_worker_runs_black_box_against_the_api(client, monkeypatch):
-    import worker
-
-    pdf = make_pdf(CV_TEXT)
-    jd = json.loads(Path("eval/golden_jd.json").read_text(encoding="utf-8"))
-
-    def fake_http(method, url, *, headers=None, body=None, **_):
-        res = client.request(method, url.replace("http://agent", ""), headers=headers, content=body)
-        assert res.status_code < 400, res.text
-        return res.json()["data"]
-
-    class GoldenS3:
-        def get_object(self, **_):
-            return {"Body": io.BytesIO(pdf)}
-
-    monkeypatch.setattr(worker, "http", fake_http)
-    monkeypatch.setattr(worker, "s3", GoldenS3)
-    monkeypatch.setattr(worker, "read_json", lambda _key: jd)
-    for name, value in {"AGENT_URL": "http://agent", "AGENT_USERNAME": "hr", "AGENT_PASSWORD": "pw",
-                        "BUCKET_NAME": "b"}.items():
-        monkeypatch.setenv(name, value)
-
-    case = {"cv_id": "golden_t", "s3_key": "golden/v1/golden_t.pdf", "expected_hard_filter_pass": True,
-            "expected_score_min": 70, "expected_score_max": 80, "expected_band": "shortlist"}
-    outcome = worker.run_case(case)
-    assert outcome["passed"], outcome

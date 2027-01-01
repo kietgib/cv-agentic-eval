@@ -31,13 +31,14 @@ def _cached_result(jd: JobDescription, cv_id: UUID, row: dict) -> ScoringResult:
     )
 
 
-def _score_one(jd: JobDescription, cv: dict) -> ScoringResult:
+def score_one(jd: JobDescription, cv: dict, hr_note: str | None = None) -> ScoringResult:
+    """Lọc cứng rồi chấm rubric cho một CV đã parse (không lưu)."""
     skills = cv["skills"] or (cv["parsed_json"] or {}).get("skills", [])
     reasons = evaluate_hard_filter(jd, float(cv["years_experience"]), cv["location"], skills)
     if reasons:
         scores, gaps, total = [], reasons, 0.0
     else:
-        scores, gaps, total = score_cv(jd, cv["masked_text"])
+        scores, gaps, total = score_cv(jd, cv["masked_text"], hr_note=hr_note)
     return ScoringResult(
         jd_id=jd.jd_id,
         cv_id=str(cv["id"]),
@@ -74,7 +75,7 @@ def screen(request: ScreenRequest) -> dict:
         if not request.force:
             cached = score_repository.find(jd_uuid, cv_id, SCORING_PROMPT_VERSION, settings.llm_model)
         try:
-            result = _cached_result(jd, cv_id, cached) if cached else _score_one(jd, cv)
+            result = _cached_result(jd, cv_id, cached) if cached else score_one(jd, cv)
         except RuntimeError as exc:
             logger.error("scoring failed cv_id=%s", cv_id, exc_info=exc)
             errors.append({"cv_id": str(cv_id), "error": "Chấm điểm thất bại, vui lòng thử lại"})

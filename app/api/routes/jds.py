@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 
 from app.api.dependencies import require_hr_user
-from app.api.routes.cvs import MAX_PDF_BYTES
+from app.api.uploads import read_pdf
 from app.infrastructure import storage
 from app.processing.pdf_extractor import extract_pdf_text
 from app.repositories import jd_repository, score_repository
@@ -45,14 +45,9 @@ def upload_jd_pdf(jd_id: str, file: UploadFile = File(...)) -> dict:
     row = jd_repository.get_posting(jd_id)
     if not row:
         raise HTTPException(status_code=404, detail="Không tìm thấy JD")
-    content = file.file.read(MAX_PDF_BYTES + 1)
-    if len(content) > MAX_PDF_BYTES:
-        raise HTTPException(status_code=413, detail="File vượt quá giới hạn 10 MB")
-    if not content.startswith(b"%PDF-"):
-        raise HTTPException(status_code=400, detail="Chỉ chấp nhận file PDF hợp lệ")
-
+    content = read_pdf(file)
+    extracted = extract_pdf_text(content)  # đọc được rồi mới lưu, file hỏng không ghi đè bản cũ
     storage.put_pdf(f"jds/{jd_id}.pdf", content)
-    extracted = extract_pdf_text(content)
     text = extracted.text.strip()
     if text and not (row.get("description") or "").strip():
         jd_repository.set_posting(jd_id, text[:8000], row.get("benefits") or "", row.get("status") or "draft")

@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.dependencies import require_admin, require_hr_user
-from app.api.rate_limit import limit
+from app.api.rate_limit import check, limit
 from app.core.security import create_access_token
 from app.repositories import user_repository
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
@@ -14,6 +14,8 @@ router = APIRouter(prefix="/auth")
 
 @router.post("/token", response_model=TokenResponse, dependencies=[Depends(limit("login", 10, 300))])
 def login(payload: LoginRequest) -> TokenResponse:
+    # Chặn dò mật khẩu một tài khoản từ nhiều địa chỉ IP
+    check(f"login-name:{payload.username.lower()}", 30, 900)
     found = accounts.authenticate(payload.username, payload.password)
     if not found:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sai tài khoản hoặc mật khẩu")

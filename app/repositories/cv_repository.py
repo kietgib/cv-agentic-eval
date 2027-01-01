@@ -264,21 +264,16 @@ def filter_parsed(
             params.append(location)
 
     if skills:
-        skills_array_expr = (
+        # Cột skills đã chuẩn hoá alias; CV cũ chưa reindex thì lấy từ parsed_json
+        owned = (
+            "CASE WHEN cardinality(skills) > 0 THEN skills ELSE ARRAY("
+            "SELECT lower(s) FROM jsonb_array_elements_text("
             "CASE WHEN jsonb_typeof(parsed_json->'skills') = 'array' "
-            "THEN parsed_json->'skills' ELSE '[]'::jsonb END"
+            "THEN parsed_json->'skills' ELSE '[]'::jsonb END) AS s) END"
         )
-        if criteria.skill_match_mode == "all":
-            for skill in skills:
-                conditions.append(
-                    f"EXISTS (SELECT 1 FROM jsonb_array_elements_text({skills_array_expr}) AS s WHERE LOWER(s) = %s)"
-                )
-                params.append(skill)
-        else:
-            conditions.append(
-                f"EXISTS (SELECT 1 FROM jsonb_array_elements_text({skills_array_expr}) AS s WHERE LOWER(s) = ANY(%s))"
-            )
-            params.append(skills)
+        operator = "@>" if criteria.skill_match_mode == "all" else "&&"
+        conditions.append(f"({owned}) {operator} %s::text[]")
+        params.append(skills)
 
     params.append(criteria.limit)
     sql = f"""

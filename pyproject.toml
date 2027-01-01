@@ -1,7 +1,7 @@
 [project]
 name = "cv-screening-harness"
 version = "0.1.0"
-description = "Hybrid RAG CV Screening and AWS Evaluation Harness"
+description = "Hybrid RAG CV Screening agent harness"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "boto3>=1.45.8",
@@ -23,7 +23,6 @@ package = false
 dev = [
     {include-group = "mcp"},
     "pytest>=9.2.0",
-    "reportlab>=5.2.0",
     "ruff>=0.17.8",
 ]
 mcp = [
@@ -32,7 +31,7 @@ mcp = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "infra/aws/functions"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 120
@@ -44,7 +43,6 @@ select = ["E", "F", "I", "B"]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Query"]
 
 [tool.ruff.lint.per-file-ignores]
-"scripts/generate_golden_pdfs.py" = ["E501"]
 "app/processing/pii_masker.py" = ["E501"]
 "app/processing/location.py" = ["E501"]
 "app/processing/prompts.py" = ["E501"]

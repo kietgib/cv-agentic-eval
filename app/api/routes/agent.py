@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Query
 
 from app.api.dependencies import require_hr_user
+from app.api.rate_limit import limit_user
 from app.repositories import agent_run_repository
 from app.schemas.agent import AskRequest
 from app.services.agent import ask
@@ -10,7 +11,7 @@ from app.services.agent import ask
 router = APIRouter(prefix="/agent")
 
 
-@router.post("/ask")
+@router.post("/ask", dependencies=[Depends(limit_user("agent", 120, 600))])
 def ask_agent(request: AskRequest, user: dict = Depends(require_hr_user)) -> dict:
     return ask(request, str(user.get("sub", "unknown")))
 

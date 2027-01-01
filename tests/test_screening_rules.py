@@ -6,7 +6,7 @@ from app.processing.pii_masker import mask_pii
 from app.processing.scorer import band_for, is_grounded
 from contracts.schemas import JobDescription
 
-JD = JobDescription.model_validate(json.loads(Path("eval/golden_jd.json").read_text(encoding="utf-8")))
+JD = JobDescription.model_validate(json.loads(Path("tests/fixtures/golden_jd.json").read_text(encoding="utf-8")))
 
 
 def test_hard_filter_accepts_skill_aliases_and_remote():
