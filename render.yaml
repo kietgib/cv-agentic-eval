@@ -12,7 +12,7 @@ services:
       - key: APP_ENV
         value: dev
       - key: R2_BUCKET_NAME
-        value: dev-cvs
+        value: dev-csv
       - key: LLM_BASE_URL
         value: https://api.groq.com/openai/v1
       - key: LLM_MODEL
@@ -52,7 +52,7 @@ services:
       - key: APP_ENV
         value: prod
       - key: R2_BUCKET_NAME
-        value: prod-cvs
+        value: product-csv
       - key: LLM_BASE_URL
         value: https://api.groq.com/openai/v1
       - key: LLM_MODEL
