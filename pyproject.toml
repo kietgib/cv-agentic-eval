@@ -1,17 +1,50 @@
 [project]
-name = "hr-agent-platform"
+name = "cv-screening-harness"
 version = "0.1.0"
-description = "HR Agent Harness Platform"
-requires-python = ">=3.12"
+description = "Hybrid RAG CV Screening agent harness"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "boto3>=1.45.8",
+    "fastapi>=0.168.5",
+    "httpx>=0.29.0",
+    "psycopg[binary]>=3.3.11",
+    "pydantic>=2.14.4",
+    "pyjwt>=2.15.1",
+    "pymupdf>=1.28,<2",
+    "python-dotenv>=1.2.5",
+    "python-multipart>=0.0.37",
+    "uvicorn[standard]>=0.58.0",
+]
 
-[tool.ruff]
-line-length = 100
-target-version = "py312"
+[tool.uv]
+package = false
 
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+[dependency-groups]
+dev = [
+    {include-group = "mcp"},
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+mcp = [
+    "mcp>=2.4,<3",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Query"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/processing/pii_masker.py" = ["E501"]
+"app/processing/location.py" = ["E501"]
+"app/processing/prompts.py" = ["E501"]
+"tests/test_integration.py" = ["E501"]
+"app/agent/prompts.py" = ["E501"]

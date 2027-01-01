@@ -1,48 +1,30 @@
-from contextlib import asynccontextmanager
+"""Điểm khởi chạy: tạo app và gắn router. Chạy: uvicorn app.main:app"""
 
-import httpx
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
-from app.api.router import api_router
+from app.api.error_handlers import register_error_handlers
+from app.api.middleware import RequestContextMiddleware
+from app.api.responses import EnvelopeResponse
+from app.api.routes import agent, applications, auth, cvs, eval, health, jds, public, screening, web
 from app.core.config import settings
 from app.core.logging import setup_logging
-from app.harness.core.runtime.agent import AgentRuntime
-from app.harness.core.tools.mock_tools import (
-    CompareCandidatesTool,
-    GetCandidateProfileTool,
-    GetJobDescriptionTool,
-    SearchCandidatesTool,
-)
-from app.harness.core.tools.registry import ToolRegistry
-from app.infrastructure.llm.container import create_llm_gateway
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Manage application startup and shutdown lifecycle."""
-    setup_logging(debug=settings.debug)
-    async with httpx.AsyncClient() as http_client:
-        llm_gateway = create_llm_gateway(http_client)
-        tool_registry = ToolRegistry()
-        tool_registry.register(GetCandidateProfileTool())
-        tool_registry.register(SearchCandidatesTool())
-        tool_registry.register(GetJobDescriptionTool())
-        tool_registry.register(CompareCandidatesTool())
-
-        app.state.http_client = http_client
-        app.state.llm_gateway = llm_gateway
-        app.state.tool_registry = tool_registry
-        app.state.agent_runtime = AgentRuntime(
-            gateway=llm_gateway,
-            tool_registry=tool_registry,
-        )
-        yield
-
-
-app = FastAPI(
-    title=settings.app_name,
-    debug=settings.debug,
-    lifespan=lifespan,
-)
-
-app.include_router(api_router)
+setup_logging()
+# PROD không công khai tài liệu API
+docs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.app_env == "prod" else {}
+app = FastAPI(title="CV Screening API", version="0.7.0", default_response_class=EnvelopeResponse, **docs)
+register_error_handlers(app)
+app.add_middleware(RequestContextMiddleware)
+app.include_router(health.router)
+app.include_router(agent.router)
+app.include_router(auth.router)
+app.include_router(cvs.router)
+app.include_router(jds.router)
+app.include_router(screening.router)
+app.include_router(applications.router)
+app.include_router(eval.router)
+app.include_router(public.router)
+app.include_router(web.router)
+app.mount("/assets", StaticFiles(directory=web.DIST / "assets", check_dir=False), name="assets")
+app.mount("/images", StaticFiles(directory=web.DIST / "images", check_dir=False), name="images")

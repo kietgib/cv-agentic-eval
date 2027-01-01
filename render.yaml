@@ -1,0 +1,81 @@
+# DEV và PROD tách biệt: DB, bucket, LLM key riêng. Giá trị 'sync: false' nhập trên dashboard Render.
+services:
+  - type: web
+    name: agent-dev
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: dev
+    autoDeployTrigger: commit
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: dev
+      - key: R2_BUCKET_NAME
+        value: dev-csv
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: EMBEDDING_BASE_URL
+        value: https://api.jina.ai/v1
+      - key: EMBEDDING_MODEL
+        value: jina-embeddings-v5-text-small
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: HR_DEMO_USERNAME
+        sync: false
+      - key: HR_DEMO_PASSWORD
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: EMBEDDING_API_KEY
+        sync: false
+
+  - type: web
+    name: agent-prod
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: R2_BUCKET_NAME
+        value: product-csv
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: EMBEDDING_BASE_URL
+        value: https://api.jina.ai/v1
+      - key: EMBEDDING_MODEL
+        value: jina-embeddings-v5-text-small
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: HR_DEMO_USERNAME
+        sync: false
+      - key: HR_DEMO_PASSWORD
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: EMBEDDING_API_KEY
+        sync: false

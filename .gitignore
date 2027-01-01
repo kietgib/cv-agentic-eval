@@ -1,48 +1,49 @@
-/docs
-
-# Python
-__pycache__/
-*.py[cod]
-*.pyd
-*$py.class
-*.egg-info/
-dist/
-build/
-
-# Environments
-.venv/
-venv/
-env/
-.conda/
-
-# Secrets
+# --- Secrets & Environment ---
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+.aws/
+docs/
 
-# Testing / tooling
+# --- Python & uv ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+
+# --- Testing, Lint & Coverage ---
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .coverage
 htmlcov/
-.mypy_cache/
-.ruff_cache/
 
-# IDE
+# --- Frontend ---
+node_modules/
+
+# --- Build & AWS Lambda / Serverless ---
+build/
+dist/
+.aws-sam/
+*.zip
+lambda_layer/
+
+# --- Project Data (không đẩy PDF/file tạm lên Git) ---
+
+feedback_inbox/
+uploads/
+tmp/
+*.log
+
+# --- IDE & OS ---
 .vscode/
 .idea/
-
-# OS
 .DS_Store
 Thumbs.db
+Desktop.ini
 
-# Logs and temporary files
-*.log
-tmp/
-temp/
-
-# Model files
-*.gguf
-*.safetensors
-*.bin
-checkpoints/
-models/

@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "jd_id": "jd_backend_python_hcm_01",
+  "title": "Backend Python Engineer",
+  "location": "Ho Chi Minh City",
+  "work_mode": "hybrid",
+  "min_years_exp": 2.0,
+  "must_have_skills": [
+    "python",
+    "postgresql",
+    "rest api"
+  ],
+  "nice_to_have_skills": [],
+  "rubric": [
+    {
+      "criterion_id": "backend_python",
+      "name": "Backend Python",
+      "weight": 40,
+      "must_have": false,
+      "description": "Kinh nghiệm thực tế xây dựng REST API/backend bằng Python"
+    },
+    {
+      "criterion_id": "database_sql",
+      "name": "Cơ sở dữ liệu SQL",
+      "weight": 25,
+      "must_have": false,
+      "description": "Thiết kế schema, index, tối ưu truy vấn PostgreSQL"
+    },
+    {
+      "criterion_id": "cloud_async",
+      "name": "Cloud và xử lý bất đồng bộ",
+      "weight": 20,
+      "must_have": false,
+      "description": "Message queue, serverless hoặc dịch vụ cloud trong production"
+    },
+    {
+      "criterion_id": "testing_clean_code",
+      "name": "Kiểm thử và chất lượng mã",
+      "weight": 15,
+      "must_have": false,
+      "description": "Test tự động, CI/CD"
+    }
+  ]
+}
