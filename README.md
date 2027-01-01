@@ -21,11 +21,9 @@ uv run pytest                                   # đặt TEST_DATABASE_URL để
 uv run python -m scripts.migrate
 uv run python -m scripts.reindex
 uv run ruff check .
-uv run python -m scripts.generate_golden_pdfs
-uv run python -m scripts.run_ingestion_local   # gọi LLM thật
+uv run python -m scripts.run_ingestion_local <thư mục PDF>   # gọi LLM thật
 uv run python -m scripts.check_neondb
 uv run python -m scripts.check_r2
-uv run python -m scripts.agent_eval             # đo trợ lý với LLM thật (chỉ DEV)
 uv run python -m app.mcp_server                 # MCP server (stdio)
 ```
 
@@ -42,14 +40,15 @@ uv run python -m app.mcp_server                 # MCP server (stdio)
 | `app/schemas/` | Mô hình Pydantic |
 | `frontend/` | Giao diện React + Vite (ứng viên và HR) |
 | `app/web/dist/` | Bản build của giao diện, do FastAPI phục vụ |
-| `infra/aws/` | SAM template và Lambda của evaluation harness |
-| `.github/workflows/` | CI và quality gate |
+| `.github/workflows/` | CI và quality gate (gọi API của Evaluation Harness) |
 | `app/core/` | Cấu hình, JWT |
-| `contracts/` | Schema dùng chung giữa agent và evaluation harness |
+| `contracts/` | Schema JD, CV và kết quả chấm |
 | `db/` | `schema.sql` và `migrations/` |
-| `eval/` | Golden manifest, PDF sinh ra |
 | `scripts/` | Công cụ chạy tay |
 | `tests/` | Unit test, không gọi dịch vụ thật |
+
+## Đánh giá chất lượng
+Evaluation Harness nằm ở repo riêng. Nó chỉ gọi agent DEV qua HTTP; `tests/test_eval_contract.py` giữ các API đó không đổi ngoài ý muốn.
 
 ## Khuôn response của API
 ```json
@@ -64,7 +63,7 @@ uv run python -m app.mcp_server                 # MCP server (stdio)
 ## Trợ lý (agent)
 `POST /agent/ask` `{"question": "...", "history": []}`; xem vết chạy ở `GET /agent/runs`.
 
-- Công cụ: `list_jds`, `get_jd`, `search_cvs`, `filter_cvs`, `get_candidate`, `screen_candidates`, `get_ranking`, `list_applicants`, `get_stats`. Không có công cụ sửa/xoá.
+- Công cụ: `list_jds`, `get_jd`, `search_cvs`, `filter_cvs`, `get_candidate`, `screen_candidates`, `get_ranking`, `list_applicants`, `get_stats`, `list_cvs`, `get_score_detail`, `compare_candidates`, `get_candidate_applications`, `search_cv_evidence`. Không có công cụ sửa/xoá.
 - Chốt chặn: `AGENT_MAX_STEPS`, `AGENT_TIMEOUT_SECONDS`, chặn lặp lời gọi, lỗi công cụ trả về cho LLM, cảnh báo khi câu trả lời nêu `cv_id` không có trong dữ liệu. Nội dung câu trả lời và con số không được kiểm chứng tự động.
 - MCP (Claude Desktop, IDE): `uv run --directory <thư mục dự án> python -m app.mcp_server`.
 

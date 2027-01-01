@@ -34,8 +34,8 @@ dist/
 lambda_layer/
 
 # --- Project Data (không đẩy PDF/file tạm lên Git) ---
-eval/golden_pdfs/
-eval/feedback_inbox/
+
+feedback_inbox/
 uploads/
 tmp/
 *.log

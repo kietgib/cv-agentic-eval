@@ -2,18 +2,11 @@
 
 from uuid import UUID
 
-from fastapi import (
-    APIRouter,
-    Depends,
-    File,
-    HTTPException,
-    Query,
-    Response,
-    UploadFile,
-    status,
-)
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
 
 from app.api.dependencies import require_hr_user
+from app.api.rate_limit import limit_user
+from app.api.uploads import read_pdf
 from app.repositories import cv_repository
 from app.schemas.cv import CVUploadResponse, HardFilterRequest
 from app.services.download import get_download_link
@@ -22,30 +15,18 @@ from app.services.search import filter_candidates_hard
 from app.services.upload import store_cv
 
 router = APIRouter()
+# Upload và parse dùng chung một hạn mức vì đều có thể gọi LLM
+parse_limit = Depends(limit_user("parse", 200, 600))
 
-MAX_PDF_BYTES = 10 * 1024 * 1024  # 10 MB
 
-
-@router.post("/cvs/upload", response_model=CVUploadResponse)
+@router.post("/cvs/upload", response_model=CVUploadResponse, dependencies=[parse_limit])
 def upload_cv(
     response: Response,
     file: UploadFile = File(...),
     auto_parse: bool = Query(default=False),
     _user: dict = Depends(require_hr_user),
 ) -> CVUploadResponse:
-    content = file.file.read(MAX_PDF_BYTES + 1)
-    if len(content) > MAX_PDF_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail="File vượt quá giới hạn 10 MB",
-        )
-    if not content.startswith(b"%PDF-"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Chỉ chấp nhận file PDF hợp lệ",
-        )
-
-    result = store_cv(content, auto_parse)
+    result = store_cv(read_pdf(file), auto_parse)
     response.status_code = status.HTTP_200_OK if result["duplicate"] else status.HTTP_201_CREATED
     return CVUploadResponse(**result)
 
@@ -66,7 +47,7 @@ def list_cvs(
     return cv_repository.list_recent(limit)
 
 
-@router.post("/cvs/{cv_id}/parse")
+@router.post("/cvs/{cv_id}/parse", dependencies=[parse_limit])
 def parse_cv(
     cv_id: UUID,
     force: bool = Query(default=False),

@@ -82,13 +82,15 @@ def _assistant_message(message: dict) -> dict:
     return clean
 
 
-def _ask(messages: list[dict], schemas: list[dict] | None) -> dict | None:
+def _ask(messages: list[dict], schemas: list[dict] | None, deadline: float) -> dict | None:
     """Gọi LLM, thử lại một lần (vd: model sinh tool call hỏng bị API trả 400)."""
     for attempt in range(2):
         try:
             return call_chat_with_tools(messages, schemas)
         except RuntimeError as exc:
             logger.warning("agent llm call failed attempt=%s error=%s", attempt + 1, exc)
+            if time.monotonic() >= deadline:  # hết ngân sách thời gian thì không thử lại
+                break
     return None
 
 
@@ -105,7 +107,7 @@ def run_agent(question: str, history: list[dict], max_steps: int, timeout_second
         final_turn = step == max_steps or time.monotonic() >= deadline
         if final_turn:
             messages.append({"role": "system", "content": FINAL_HINT})
-        message = _ask(messages, None if final_turn else schemas)
+        message = _ask(messages, None if final_turn else schemas, deadline)
         if message is None:
             return AgentResult("Không gọi được LLM. Vui lòng thử lại sau.", "error", steps)
 
@@ -119,8 +121,9 @@ def run_agent(question: str, history: list[dict], max_steps: int, timeout_second
 
         messages.append(_assistant_message(message))
         for index, call in enumerate(calls):
-            name = call["function"]["name"]
-            arguments = call["function"].get("arguments") or "{}"
+            function = call.get("function") or {}  # model có thể sinh tool call thiếu trường
+            name = function.get("name") or ""
+            arguments = function.get("arguments") or "{}"
             started = time.monotonic()
             if index >= MAX_CALLS_PER_STEP:
                 output, ok = "Error: quá nhiều lời gọi trong một bước, hãy gọi lại sau.", False
@@ -141,6 +144,7 @@ def run_agent(question: str, history: list[dict], max_steps: int, timeout_second
                 }
             )
             # Mỗi tool_call phải có đúng một tool message trả lời
-            messages.append({"role": "tool", "tool_call_id": call["id"], "content": output})
+            call_id = call.get("id") or f"call_{step}_{index}"
+            messages.append({"role": "tool", "tool_call_id": call_id, "content": output})
 
     return AgentResult("Chưa hoàn thành trong số bước cho phép.", "step_limit", steps)

@@ -4,7 +4,7 @@ import re
 
 from app.infrastructure.embedding_client import embed_text
 from app.processing.location import normalize_location
-from app.processing.text import fold
+from app.processing.text import fold, normalize_skills
 from app.repositories import cv_repository
 from app.schemas.cv import HardFilterRequest, SearchRequest
 
@@ -27,7 +27,7 @@ def _embed_query(query: str) -> list[float] | None:
 
 def filter_candidates_hard(criteria: HardFilterRequest) -> list[dict]:
     location = normalize_location(criteria.location)
-    skills = [s.strip().lower() for s in criteria.required_skills if s.strip()]
+    skills = normalize_skills(criteria.required_skills)  # "Postgres" khớp "PostgreSQL"
     return cv_repository.filter_parsed(criteria, location, skills)
 
 

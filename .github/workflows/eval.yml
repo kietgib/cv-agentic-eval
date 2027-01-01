@@ -1,7 +1,7 @@
 name: eval
 on:
   push:
-    branches: [dev]
+    branches: [dev, develop]
   pull_request:
     types: [closed]
     branches: [main]
@@ -23,10 +23,16 @@ jobs:
       GIT_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
-      - run: python scripts/ci_eval.py gate
+      - name: Eval gate
+        run: |
+          if [ -z "$EVAL_API_URL" ]; then
+            echo "::warning::Chưa có secret EVAL_API_URL (chưa deploy AWS) - bỏ qua eval gate"
+            exit 0
+          fi
+          python scripts/ci_eval.py gate
 
   promote-baseline:
-    if: github.event_name == 'pull_request' && github.event.pull_request.merged && github.event.pull_request.head.ref == 'dev'
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged && contains(fromJSON('["dev","develop"]'), github.event.pull_request.head.ref)
     runs-on: ubuntu-latest
     env:
       EVAL_API_URL: ${{ secrets.EVAL_API_URL }}
@@ -34,4 +40,7 @@ jobs:
       GIT_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v7
-      - run: python scripts/ci_eval.py promote
+      - name: Đặt baseline
+        run: |
+          if [ -z "$EVAL_API_URL" ]; then exit 0; fi
+          python scripts/ci_eval.py promote

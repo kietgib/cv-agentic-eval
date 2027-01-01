@@ -65,8 +65,10 @@ def ranking(jd_uuid: UUID, limit: int) -> list[dict]:
             SELECT s.cv_id, s.total_score::float AS total_score, s.band, s.hard_filter_passed,
                    s.gaps_json AS gaps, s.prompt_version, s.model_id, c.location,
                    c.years_experience::float AS years_experience
-            FROM cv_scores s JOIN candidates_cv c ON c.id = s.cv_id
-            WHERE s.jd_id = %s
+            FROM (
+                -- đổi model hoặc prompt sẽ có nhiều dòng cho một CV: chỉ lấy lần chấm mới nhất
+                SELECT DISTINCT ON (cv_id) * FROM cv_scores WHERE jd_id = %s ORDER BY cv_id, created_at DESC
+            ) s JOIN candidates_cv c ON c.id = s.cv_id
             ORDER BY s.total_score DESC
             LIMIT %s
             """,

@@ -7,3 +7,7 @@ class NotFoundError(LookupError):
 
 class UpstreamError(RuntimeError):
     """Dịch vụ ngoài (LLM...) lỗi. Thông điệp chỉ để ghi log, không trả cho client."""
+
+
+class InvalidDocumentError(ValueError):
+    """File người dùng gửi không đọc được. Thông điệp được phép trả cho client."""

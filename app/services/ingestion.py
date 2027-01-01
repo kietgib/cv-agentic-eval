@@ -4,7 +4,7 @@ import logging
 from typing import Any
 from uuid import UUID
 
-from app.core.errors import NotFoundError
+from app.core.errors import InvalidDocumentError, NotFoundError
 from app.infrastructure import storage
 from app.processing.cv_analyzer import analyze_cv
 from app.processing.pdf_extractor import extract_pdf_text
@@ -37,7 +37,11 @@ def ingest_cv_by_id(cv_id: UUID, force: bool = False) -> dict[str, Any]:
 
     pdf_bytes = storage.get_object_bytes(row["r2_object_key"])
 
-    extracted = extract_pdf_text(pdf_bytes)
+    try:
+        extracted = extract_pdf_text(pdf_bytes)
+    except InvalidDocumentError:
+        cv_repository.set_parse_status(cv_id, "failed")
+        raise
     if extracted.is_likely_scanned:
         cv_repository.set_parse_status(cv_id, SCANNED_STATUS)
         logger.warning("cv_id=%s status=%s page_count=%s", cv_id, SCANNED_STATUS, extracted.page_count)
@@ -53,9 +57,11 @@ def ingest_cv_by_id(cv_id: UUID, force: bool = False) -> dict[str, Any]:
     try:
         analysis = analyze_cv(mask_result)
     except Exception as exc:
-        # Không lưu masked_text chưa qua hậu kiểm nếu LLM fail; giữ pending/failed để retry an toàn
-        cv_repository.set_parse_status(cv_id, "failed")
-        logger.error("cv_id=%s status=failed error=%s", cv_id, type(exc).__name__)
+        # Không lưu masked_text chưa qua hậu kiểm nếu LLM fail; giữ pending/failed để retry an toàn.
+        # CV đã parse (chạy lại với force) thì giữ kết quả cũ, không làm nó biến mất khỏi tìm kiếm.
+        if row["parse_status"] != "parsed":
+            cv_repository.set_parse_status(cv_id, "failed")
+        logger.error("cv_id=%s parse failed error=%s", cv_id, type(exc).__name__)
         raise
 
     if analysis.pii_clean:

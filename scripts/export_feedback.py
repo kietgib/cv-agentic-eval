@@ -11,7 +11,7 @@ from app.processing.pii_masker import find_pii_leaks, mask_pii
 from app.processing.prompts import SYNTHETIC_REWRITE_PROMPT
 from app.repositories import feedback_repository
 
-OUT_DIR = Path("eval/feedback_inbox")
+OUT_DIR = Path("feedback_inbox")
 
 
 def main() -> None:

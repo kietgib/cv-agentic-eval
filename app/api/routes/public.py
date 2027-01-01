@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from pydantic import StringConstraints
 
 from app.api.rate_limit import limit
-from app.api.routes.cvs import MAX_PDF_BYTES
+from app.api.uploads import read_pdf
 from app.infrastructure import storage
 from app.repositories import application_repository, jd_repository
 from app.services.ingestion import ingest_cv_by_id
@@ -92,11 +92,7 @@ def apply(
     if not consent:
         raise HTTPException(status_code=422, detail="Bạn cần đồng ý cho công ty xử lý dữ liệu cá nhân")
     job = _open_job(jd_id)
-    content = file.file.read(MAX_PDF_BYTES + 1)
-    if len(content) > MAX_PDF_BYTES:
-        raise HTTPException(status_code=413, detail="File vượt quá giới hạn 10 MB")
-    if not content.startswith(b"%PDF-"):
-        raise HTTPException(status_code=400, detail="Chỉ chấp nhận file PDF")
+    content = read_pdf(file)
 
     stored = store_cv(content, auto_parse=False)
     application_repository.add(job["uuid"], stored["cv_id"], full_name, email, phone)

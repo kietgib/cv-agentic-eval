@@ -3,8 +3,10 @@
 from fastapi import APIRouter, Depends
 
 from app.api.dependencies import require_hr_user
+from app.api.rate_limit import limit_user
 from app.schemas.screening import FeedbackRequest
-from app.services.evaluation import get_evaluation_summary, rescreen_with_hr_feedback, run_self_checks
+from app.services.evaluation import get_evaluation_summary, rescreen_with_hr_feedback
+from app.services.self_checks import run_self_checks
 
 router = APIRouter(prefix="/eval", dependencies=[Depends(require_hr_user)])
 
@@ -19,7 +21,7 @@ def evaluation_self_check() -> dict:
     return run_self_checks()
 
 
-@router.post("/rescreen-with-feedback")
+@router.post("/rescreen-with-feedback", dependencies=[Depends(limit_user("rescreen", 30, 600))])
 def evaluation_rescreen(request: FeedbackRequest) -> dict:
     return rescreen_with_hr_feedback(
         jd_id=request.jd_id,
